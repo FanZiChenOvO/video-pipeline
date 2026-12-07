@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材库 · 素材与配音流水线</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .wrap { max-width: 1760px; }
+
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+  .side { padding: 12px; position: sticky; top: 76px; }
+  .side .head { font-size: 11px; color: var(--faint); letter-spacing: .5px; margin: 2px 0 8px;
+                display: flex; align-items: center; justify-content: space-between; }
+  .side .head .mini { border: 0; background: none; color: var(--faint); cursor: pointer;
+                      font-size: 13px; line-height: 1; padding: 0 2px; font-family: inherit; }
+  .side .head .mini:hover { color: var(--accent); }
+  .src-item { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 7px;
+              font-size: 12px; color: var(--muted); }
+  .src-item:hover { background: #fafaf8; }
+  .src-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+                  white-space: nowrap; }
+  .src-item .n { font-size: 10px; color: var(--faint); }
+  .src-item a { font-size: 11px; }
+  .src-item.src-more { color: var(--accent); justify-content: center; cursor: pointer;
+                       font-size: 11px; border-top: 1px dashed var(--line); margin-top: 4px;
+                       padding-top: 7px; }
+  .cat-item { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 8px;
+              cursor: pointer; font-size: 13px; margin-bottom: 2px; border: 1px solid transparent; }
+  .cat-item:hover { background: #fafaf8; }
+  .cat-item.on { background: var(--accent-bg); border-color: #cfe2f5; color: var(--accent); }
+  .cat-item .n { font-size: 11px; color: var(--faint); margin-left: auto; }
+  .side .stat { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px;
+                font-size: 11px; color: var(--faint); line-height: 1.9; }
+
+  /* 品类：拖动排序 + 改名/删除 */
+  .cat-item[data-cat]:not([data-cat=""]) { cursor: grab; }
+  .cat-item .grip { flex: 0 0 auto; width: 9px; height: 15px; margin-right: 1px;
+                    background-image: radial-gradient(circle, #b7b6ad 1.1px, transparent 1.3px);
+                    background-size: 4.5px 4.5px; background-position: 0 1.5px;
+                    background-repeat: repeat; }
+  .cat-item:hover .grip { background-image: radial-gradient(circle, #8d8c83 1.1px, transparent 1.3px); }
+  .cat-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-item .ops { display: none; gap: 2px; flex: 0 0 auto; }
+  .cat-item:hover .ops, .cat-item.on .ops { display: flex; }
+  .cat-item .ops button { border: 0; background: none; padding: 0 2px; font: inherit;
+                          font-size: 11px; color: var(--faint); cursor: pointer; }
+  .cat-item .ops button:hover { color: var(--text); }
+  .cat-item .ops button.rm:hover { color: var(--danger); }
+  .cat-item.dragging { opacity: .4; }
+  .cat-item.over { border-color: var(--accent); background: var(--accent-bg); }
+  .cat-warn { margin: 4px 0 8px; padding: 9px 10px; border-radius: 8px; font-size: 11.5px;
+              line-height: 1.65; color: var(--danger); background: var(--danger-bg, #FCEBEB);
+              border: 1px solid #f0c9c9; }
+  .cat-warn b { font-variant-numeric: tabular-nums; }
+  .cat-warn .row2 { display: flex; gap: 6px; margin-top: 8px; }
+  .cat-warn button { flex: 1; padding: 4px 8px; font: inherit; font-size: 11.5px;
+                     border-radius: 6px; border: 1px solid #e0b4b4; background: #fff;
+                     color: var(--danger); cursor: pointer; }
+  .cat-warn button.go { background: var(--danger); border-color: var(--danger);
+                        color: #fff; font-weight: 600; }
+  .cat-warn button.go:hover { background: #8d2424; }
+  .cat-warn button:disabled { opacity: .6; cursor: default; }
+  .cat-edit { width: 100%; padding: 4px 7px; font: inherit; font-size: 13px;
+              border: 1px solid var(--accent); border-radius: 6px; outline: none; background: #fff; }
+
+  /* 工具条 */
+  .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .tools .search { position: relative; flex: 1; min-width: 200px; }
+  .tools .search input { padding-left: 30px; }
+  .tools .search::before { content: "⌕"; position: absolute; left: 10px; top: 5px;
+                           color: var(--faint); font-size: 15px; }
+  .fbtn { position: relative; }
+  .fbtn .dotn { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px;
+                border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px;
+                display: grid; place-items: center; padding: 0 4px; }
+  .fbtn .dotn[hidden] { display: none; }
+
+  .fpanel { padding: 12px 14px; margin-bottom: 12px; display: none; }
+  .fpanel.on { display: block; }
+  .fpanel .axe { margin-bottom: 9px; }
+  .fpanel .axe .t { font-size: 10px; color: var(--faint); margin-bottom: 4px; letter-spacing: .5px; }
+
+  /* 卡片 */
+  .grid-c { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel);
+          cursor: pointer; transition: border-color .12s, box-shadow .12s; position: relative; }
+  .card:hover { border-color: var(--line2); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+  .card .cov { aspect-ratio: 9 / 16; background: #f0efea center/cover no-repeat; position: relative; }
+  .card .cov .ph { position: absolute; inset: 0; display: grid; place-items: center;
+                   color: var(--faint); font-size: 11px; text-align: center; padding: 8px; line-height: 1.5; }
+  .card .cov .dur { position: absolute; right: 5px; bottom: 5px; background: rgba(0,0,0,.62);
+                    color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px;
+                    font-variant-numeric: tabular-nums; }
+  .card .cov .risk { position: absolute; left: 5px; top: 5px; background: rgba(163,45,45,.9);
+                     color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+  .card .bd { padding: 7px 8px 8px; }
+  .card .nm { font-size: 12px; line-height: 1.45; overflow: hidden; display: -webkit-box;
+              -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 34px; }
+  .card .tg { font-size: 10px; color: var(--faint); margin-top: 3px; white-space: nowrap;
+              overflow: hidden; text-overflow: ellipsis; }
+
+  /* 多选 */
+  .card .pick { position: absolute; left: 6px; top: 6px; z-index: 3; width: 20px; height: 20px;
+                border-radius: 5px; border: 1.5px solid rgba(255,255,255,.85);
+                background: rgba(0,0,0,.32); cursor: pointer; display: grid; place-items: center;
+                color: #fff; font-size: 13px; line-height: 1; opacity: .55;
+                transition: opacity .12s, background .12s; }
+  .card:hover .pick { opacity: 1; }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+  .card.sel .pick { opacity: 1; background: var(--accent); border-color: var(--accent); }
+  .card.sel .cov::after { content: ""; position: absolute; inset: 0; background: rgba(24,95,165,.12); }
+  .bulkbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 70;
+             display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+             background: #2a2a24; color: #fff; border-radius: 10px;
+             box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 13px; max-width: calc(100vw - 32px); }
+  .bulkbar[hidden] { display: none; }
+  .bulkbar b { color: #ffd9a8; }
+  .bulkbar .btn { background: rgba(255,255,255,.12); border-color: transparent; color: #fff; }
+  .bulkbar .btn:hover { background: rgba(255,255,255,.22); }
+  .bulkbar .btn.danger { background: var(--danger); border-color: var(--danger); }
+  .bulkbar .btn.danger:hover { background: #8d2424; }
+  .bulkbar .hint { font-size: 11.5px; color: #e7c9c9; max-width: 420px; line-height: 1.5;
+                   white-space: pre-line; }
+  .bulkbar .x { border: 0; background: none; color: #b9b8b0; font-size: 16px;
+                cursor: pointer; line-height: 1; padding: 0 2px; }
+  .bulkbar.confirm { background: #4a1f1f; }
+
+  /* 详情 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(30,30,28,.4); z-index: 60;
+              display: flex; align-items: flex-start; justify-content: center; padding: 22px;
+              overflow: auto; }
+  .modal { background: var(--panel); border-radius: 12px; width: 1200px; max-width: 100%;
+           max-height: calc(100vh - 44px); display: flex; flex-direction: column;
+           box-shadow: 0 12px 44px rgba(0,0,0,.2); overflow: hidden; }
+  .modal .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+               border-bottom: 1px solid var(--line); flex: none; }
+  .modal .hd .x { margin-left: auto; border: 0; background: none; font-size: 20px; color: var(--faint);
+                  cursor: pointer; line-height: 1; }
+  .modal .bd2 { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px;
+                padding: 16px; overflow: auto; flex: 1; min-height: 0; }
+  .modal video { width: 100%; background: #111; border-radius: 8px; display: block; }
+  .modal .stripbox { margin-top: 8px; max-height: 132px; overflow: auto; border-radius: 6px;
+                     border: 1px solid var(--line); }
+  .modal .stripbox img { display: block; width: 100%; }
+  .modal .frame-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .modal .frame-row img { width: 62px; height: 110px; object-fit: cover; border-radius: 5px;
+                          border: 1px solid var(--line); cursor: zoom-in; }
+  .modal .fld { margin-bottom: 12px; }
+  .modal .fld > label { font-size: 10px; color: var(--faint); display: block; margin-bottom: 4px;
+                        letter-spacing: .5px; }
+  .modal .kv { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .modal .kv b { color: var(--text); font-weight: 500; }
+  .modal .axe { margin-bottom: 8px; }
+  .modal .axe .t { font-size: 10px; color: var(--faint); margin-bottom: 3px; }
+  .modal .ft { display: flex; gap: 8px; align-items: center; padding: 12px 16px;
+               border-top: 1px solid var(--line); flex-wrap: wrap; flex: none; }
+  .modal .ft .grow { flex: 1; }
+
+  /* 分页 */
+  .pager { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+           padding: 14px 2px 4px; font-size: 12px; color: var(--muted); }
+  .pager .pg { min-width: 30px; height: 29px; padding: 0 8px; border: 1px solid var(--line);
+               background: var(--panel); border-radius: 7px; cursor: pointer; color: var(--muted);
+               font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums;
+               display: inline-flex; align-items: center; justify-content: center; }
+  .pager .pg:hover:not(:disabled) { border-color: var(--line2); color: var(--text); }
+  .pager .pg.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  .pager .pg:disabled { opacity: .4; cursor: default; }
+  .pager .dots { color: var(--faint); padding: 0 2px; }
+  .pager .info { color: var(--faint); margin-right: auto; }
+  .pager .jump { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); }
+  .pager .jump input { width: 46px; height: 29px; text-align: center; padding: 0 4px; }
+  .pager select { height: 29px; font-size: 12px; padding: 0 4px; border-radius: 7px;
+                  border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+                  font-family: inherit; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+           background: #26261f; color: #fff; font-size: 12.5px; padding: 9px 16px; border-radius: 8px;
+           z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .toast.err { background: var(--danger); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>素材库</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/storyboard">工程</a>
+    <a href="/tasks">任务</a>
+    <a href="/library" class="active">素材库</a>
+    <a href="/ai-library">ai库</a>
+    <a href="/characters">角色库</a>
+    <a href="/settings">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn small" id="libOpenBtn"
+    title="在资源管理器里打开当前品类的文件夹（没选品类就是素材库根目录）">打开文件夹</button>
+  <button class="btn small" id="libImportBtn"
+    title="导入别的机器导出的素材库包（.zip）：原片、片段、标签一起带过来，重复的自动跳过">导入</button>
+  <button class="btn small" id="libExportBtn"
+    title="把素材库打成 zip：原片 + 片段 + 标签。选着某个品类时只导这个品类">导出</button>
+  <button class="btn small" id="btnCovers" hidden
+    title="导出包只装视频，不带帧图。导入后会自动补；如果中途关了程序或抽图失败，点这里接着补">补封面</button>
+  <button class="btn small" id="btnTagAdmin2">分类管理</button>
+  <a class="btn primary small" href="/library/upload">＋ 上传素材</a>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <div class="panel side">
+      <div class="head">品类<button class="mini" id="addCat" title="新增品类">＋</button></div>
+      <div id="cats"></div>
+      <div class="stat" id="stat"></div>
+    </div>
+
+    <div>
+      <div class="tools">
+        <div class="search">
+          <input class="input" id="q" placeholder="搜素材名、描述、标签…">
+        </div>
+        <button class="btn fbtn" id="btnFilter">标签筛选<span class="dotn" id="fcount" hidden>0</span></button>
+        <button class="btn" id="btnReset">重置</button>
+      </div>
+
+      <div class="panel fpanel" id="fpanel">
+        <div id="fbody"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:2px">
+          <span class="faint" style="font-size:11px">同一维度内是「或」，不同维度之间是「且」</span>
+          <button class="btn small" id="btnFclear" style="margin-left:auto">清除已选</button>
+        </div>
+      </div>
+
+      <div class="grid-c" id="grid"></div>
+      <div class="empty" id="empty" hidden>这个品类还没有素材。<a href="/library/upload">上传一段视频开始</a></div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bulkbar" id="bulkbar" hidden></div>
+
+<script src="/static/portable-ui.js?v=20261207b"></script>
+<script src="/static/tagadmin.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const fmtT = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let S = { cats: [], cat: "", tags: [], axes: [], picked: new Set(), q: "",
+          clips: [], sources: [], stats: null, timer: null,
+          total: 0, seq: 0, page: 1, per: 60, srcAll: false,
+          sel: new Set(), armed: "", impact: null, dragId: "", bulkArmed: false };
+
+async function boot() {
+  const st = await (await fetch("/api/library/stats")).json();
+  S.cats = st.categories || [];
+  S.sources = st.sources || [];
+  S.stats = st.stats || null;
+  const qs = new URLSearchParams(location.search);
+  S.cat = qs.get("cat") ?? "";
+  S.page = Math.max(1, parseInt(qs.get("page") || "1", 10) || 1);
+  S.q = qs.get("q") ?? "";
+  const per = parseInt(qs.get("per") || "", 10);
+  if ([30, 60, 120, 240].includes(per)) S.per = per;
+  const t = await (await fetch("/api/library/tags")).json();
+  S.tags = t.tags || []; S.axes = t.axes || [];
+  $("#q").value = S.q;
+  renderCats(); renderFilters(); load();
+  // 导入完会直接刷新页面，这时的后台补帧已经跑起来了 —— 接上进度
+  const cst = await coverCount();
+  await paintCoverBtn(cst);
+  if (cst.missing && cst.running) watchCovers();
+}
+
+async function refreshStats() {
+  const st = await (await fetch("/api/library/stats")).json();
+  S.cats = st.categories || [];
+  S.sources = st.sources || [];
+  S.stats = st.stats || null;
+}
+
+function renderCats() {
+  const all = S.stats ? S.stats.clips : 0;
+  let html = `<div class="cat-item ${S.cat === "" ? "on" : ""}" data-cat="">
+      <span class="nm">全部</span><span class="n">${all}</span></div>`;
+  for (const c of S.cats) {
+    html += `<div class="cat-item ${S.cat === c.id ? "on" : ""}" data-cat="${esc(c.id)}" draggable="true">
+        <span class="grip" title="拖动调整顺序"></span>
+        <span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+        <span class="n">${c.clips || 0}</span>
+        <span class="ops">
+          <button data-ren="${esc(c.id)}" title="改名">改</button>
+          <button class="rm" data-del="${esc(c.id)}" title="删除品类（连同素材）">删</button>
+        </span>
+      </div>`;
+    if (S.armed === c.id) html += catWarnHtml(c);
+  }
+  $("#cats").innerHTML = html;
+  bindCats();
+
+  if (S.stats) {
+    const secs = S.stats.seconds || 0;
+    $("#stat").innerHTML = `共 ${S.stats.clips} 段素材<br>
+      总时长 ${Math.floor(secs / 60)} 分 ${Math.round(secs % 60)} 秒`;
+  }
+}
+
+// 删除前先摆清楚会发生什么：素材全删、角色和工程怎么处理
+function catWarnHtml(c) {
+  const im = S.impact;
+  if (!im) {
+    return `<div class="cat-warn" data-catwarn="${esc(c.id)}">正在统计「${esc(c.name)}」里的素材…</div>`;
+  }
+  const size = !im.bytes ? "" : (im.bytes >= 1073741824
+    ? `，${(im.bytes / 1073741824).toFixed(2)} GB`
+    : `，${Math.max(1, Math.round(im.bytes / 1048576))} MB`);
+  const lines = [];
+  if (im.clips || im.sources) {
+    lines.push(`「${esc(c.name)}」会连带删掉 <b>${im.clips}</b> 段素材、<b>${im.sources}</b> 条原片`
+      + (im.files ? `（${im.files} 个文件${size}）` : "") + `，<b>不可恢复</b>。`);
+  } else {
+    lines.push(`「${esc(c.name)}」下还没有素材，只删分类本身。`);
+  }
+  const more = [];
+  if (im.characters) more.push(`${im.characters} 个角色移到「未分类」`);
+  if (im.projects) more.push(`${im.projects} 个工程变为未分类`);
+  const used = (im.affected_projects || []).length;
+  if (used) more.push(`其中 ${used} 个工程已配的素材会清空`);
+  if (more.length) lines.push(more.join("；") + "。");
+  return `<div class="cat-warn" data-catwarn="${esc(c.id)}">
+      <div>${lines.join("<br>")}</div>
+      <div class="row2">
+        <button data-cw-cancel="${esc(c.id)}">取消</button>
+        <button class="go" data-cw-ok="${esc(c.id)}">仍然删除</button>
+      </div>
+    </div>`;
+}
+
+function bindCats() {
+  const box = $("#cats");
+  box.querySelectorAll(".cat-item").forEach(el => {
+    el.onclick = (e) => {
+      if (e.target.closest("button") || e.target.closest("input")) return;
+      S.cat = el.dataset.cat; S.page = 1;
+      S.armed = ""; S.impact = null;
+      renderCats(); load(); syncCoverBtn();
+    };
+  });
+  box.querySelectorAll("[data-ren]").forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    startCatRename(b.dataset.ren);
+  });
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    armCatDelete(b.dataset.del);
+  });
+  box.querySelectorAll("[data-cw-cancel]").forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    S.armed = ""; S.impact = null; renderCats();
+  });
+  box.querySelectorAll("[data-cw-ok]").forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    doCatDelete(b.dataset.cwOk);
+  });
+  bindCatDrag(box);
+}
+
+// ---------------------------------------------------------------- 品类拖动排序
+function bindCatDrag(box) {
+  const items = [...box.querySelectorAll('.cat-item[data-cat]')].filter(el => el.dataset.cat);
+  items.forEach(el => {
+    el.ondragstart = (e) => {
+      S.dragId = el.dataset.cat;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      // Firefox 不 setData 就不触发 drag
+      try { e.dataTransfer.setData("text/plain", S.dragId); } catch (_) { /* 忽略 */ }
+    };
+    el.ondragend = () => {
+      el.classList.remove("dragging");
+      box.querySelectorAll(".cat-item").forEach(x => x.classList.remove("over"));
+      S.dragId = "";
+    };
+    el.ondragover = (e) => {
+      if (!S.dragId || S.dragId === el.dataset.cat) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      el.classList.add("over");
+    };
+    el.ondragleave = () => el.classList.remove("over");
+    el.ondrop = async (e) => {
+      e.preventDefault();
+      el.classList.remove("over");
+      const from = S.dragId, to = el.dataset.cat;
+      if (!from || from === to) return;
+      const ids = S.cats.map(c => c.id);
+      const i = ids.indexOf(from), j = ids.indexOf(to);
+      if (i < 0 || j < 0) return;
+      ids.splice(j, 0, ids.splice(i, 1)[0]);
+      S.cats = ids.map(id => S.cats.find(c => c.id === id)).filter(Boolean);
+      renderCats();
+      const r = await fetch("/api/character-categories/order", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      if (!r.ok) { toast("顺序没保存上", true); await refreshStats(); renderCats(); }
+    };
+  });
+}
+
+function startCatRename(id) {
+  const el = document.querySelector(`.cat-item[data-cat="${id}"]`);
+  const c = S.cats.find(x => x.id === id);
+  if (!el || !c) return;
+  const nm = el.querySelector(".nm");
+  if (!nm) return;
+  nm.outerHTML = `<input class="cat-edit" value="${esc(c.name)}">`;
+  const inp = el.querySelector(".cat-edit");
+  inp.focus(); inp.select();
+  let done = false;
+  const commit = async () => {
+    if (done) return;
+    done = true;
+    const v = inp.value.trim();
+    if (!v || v === c.name) { renderCats(); return; }
+    const r = await fetch(`/api/character-categories/${id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: v }),
+    });
+    if (!r.ok) {
+      let m = "改名失败";
+      try { m = (await r.json()).detail || m; } catch (_) { /* 忽略 */ }
+      toast(m, true); renderCats(); return;
+    }
+    c.name = v;
+    await refreshStats();
+    renderCats();
+    toast("已改名");
+  };
+  inp.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); commit(); }
+    else if (e.key === "Escape") { e.preventDefault(); done = true; renderCats(); }
+  };
+  inp.onblur = commit;
+}
+
+// 删除分两步：先亮影响面，点「仍然删除」才真删
+async function armCatDelete(id) {
+  S.armed = id; S.impact = null;
+  renderCats();
+  try {
+    const r = await fetch(`/api/character-categories/${id}/impact`);
+    if (!r.ok) throw new Error();
+    S.impact = await r.json();
+  } catch (_) {
+    toast("读不到这个品类的素材统计", true);
+    S.armed = ""; renderCats(); return;
+  }
+  if (S.armed === id) renderCats();
+}
+
+async function doCatDelete(id) {
+  const c = S.cats.find(x => x.id === id);
+  const bar = document.querySelector(`[data-catwarn="${id}"]`);
+  if (bar) {
+    bar.querySelectorAll("button").forEach(b => b.disabled = true);
+    const ok = bar.querySelector("[data-cw-ok]");
+    if (ok) ok.textContent = "删除中…";
+  }
+  const r = await fetch(`/api/character-categories/${id}?confirm=1`, { method: "DELETE" });
+  if (!r.ok) {
+    let m = "删除失败";
+    try { m = (await r.json()).detail || m; } catch (_) { /* 忽略 */ }
+    toast(m, true);
+    S.armed = ""; S.impact = null; renderCats(); return;
+  }
+  const res = await r.json();
+  const rm = res.removed || {};
+  S.armed = ""; S.impact = null;
+  if (S.cat === id) S.cat = "";
+  S.sel.clear();
+  await refreshStats();
+  renderCats(); renderBulk();
+  toast(`已删除「${c ? c.name : res.job?.name || ""}」：${rm.clips || 0} 段素材、${rm.sources || 0} 条原片`);
+  load();
+  // 磁盘文件上千个，后台慢慢删，完事再提示一声
+  pollPurge(id, c ? c.name : "");
+}
+
+async function pollPurge(id, name) {
+  for (let i = 0; i < 400; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    let s;
+    try {
+      s = await (await fetch(`/api/character-categories/${id}/purge-status`)).json();
+    } catch (_) { return; }
+    if (s.state === "done") {
+      toast(`「${name}」的磁盘文件清理完${s.failed ? `（${s.failed} 个没删掉，可手动清）` : ""}`);
+      return;
+    }
+    if (s.state === "error" || s.state === "none") return;
+  }
+}
+
+// 原片不再单独列出来：素材库只摆切好的片段。
+// 想从同一条原片里接着标，走片段详情里的「逐帧重新编辑」，那里会带上 source_id。
+
+$("#addCat").onclick = async () => {
+  const name = prompt("新增品类名称（例如：干货、茶饮）");
+  if (!name || !name.trim()) return;
+  const v = name.trim();
+  if (S.cats.some(c => c.name === v)) return toast(`「${v}」已经有了`, true);
+  const r = await fetch("/api/character-categories", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: v }),
+  });
+  if (!r.ok) return toast("新增失败", true);
+  await refreshStats();
+  renderCats();
+  toast(`已新增「${v}」`);
+};
+
+function renderFilters() {
+  // 空维度（刚建还没加分类）不占位，免得筛选面板出现只有标题的空行
+  const shown = S.axes.filter(ax => S.tags.some(t => t.axis === ax.key));
+  $("#fbody").innerHTML = shown.map(ax => `
+    <div class="axe">
+      <div class="t">${esc(ax.name)}</div>
+      <div class="chips">
+        ${S.tags.filter(t => t.axis === ax.key).map(t => `
+          <span class="tag ${S.picked.has(t.id) ? "on" : ""}" data-ftag="${t.id}">${esc(t.name)}</span>`).join("")}
+      </div>
+    </div>`).join("");
+  $("#fbody").querySelectorAll("[data-ftag]").forEach(el => el.onclick = () => {
+    const id = el.dataset.ftag;
+    S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id);
+    S.page = 1; renderFilters(); load();
+  });
+  const n = S.picked.size;
+  $("#fcount").hidden = !n;
+  $("#fcount").textContent = n;
+}
+
+$("#btnFilter").onclick = () => $("#fpanel").classList.toggle("on");
+$("#btnFclear").onclick = () => { S.picked.clear(); S.page = 1; renderFilters(); load(); };
+$("#btnReset").onclick = () => {
+  S.picked.clear(); S.q = ""; S.page = 1; $("#q").value = ""; renderFilters(); load();
+};
+let qt = null;
+$("#q").oninput = (e) => {
+  clearTimeout(qt);
+  qt = setTimeout(() => { S.q = e.target.value.trim(); S.page = 1; load(); }, 260);
+};
+
+async function load() {
+  const p = new URLSearchParams();
+  if (S.cat) p.set("category", S.cat);
+  if (S.q) p.set("q", S.q);
+  if (S.picked.size) p.set("tags", [...S.picked].join(","));
+  p.set("limit", S.per);
+  p.set("offset", (S.page - 1) * S.per);
+  p.set("lib", "mat");                    // AI 成片在 ai库，不在这个页面出现
+  const seq = ++S.seq;
+  const r = await (await fetch("/api/clips?" + p)).json();
+  if (seq !== S.seq) return;              // 条件变了才回来的旧请求丢掉
+  S.clips = r.clips || [];
+  S.total = r.total ?? S.clips.length;
+  // 页数越界（换了筛选条件、或删了素材）自动回到最后一页
+  const last = pageCount();
+  if (S.page > last) { S.page = last; return load(); }
+  renderGrid();
+  syncUrl();
+  // 还有在抽帧的就轮询
+  clearTimeout(S.timer);
+  if (S.clips.some(c => c.status !== "ready" && c.status !== "failed")) {
+    S.timer = setTimeout(load, 2500);
+  }
+}
+
+const pageCount = () => Math.max(1, Math.ceil(S.total / S.per));
+
+// 删掉/改完素材后留在原地：页码不动，滚动位置也贴回原处
+// （整页重绘时封面异步加载会让高度先缩后涨，不贴回去就等同于「回到顶部」）
+function reloadInPlace() {
+  const y = window.scrollY;
+  load().then(() => {
+    if (y > 40) window.scrollTo(0, y);
+  });
+}
+
+function goPage(n) {
+  const last = pageCount();
+  n = Math.min(last, Math.max(1, n | 0 || 1));
+  if (n === S.page) return;
+  S.page = n;
+  clearTimeout(S.timer);
+  load().then(toTop);
+}
+
+function toTop() {
+  // 图片是异步加载的，布局会再变一次，单次 scrollTo 会被浏览器的滚动锚定顶回去
+  const hit = () => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  };
+  hit();
+  requestAnimationFrame(hit);
+  setTimeout(hit, 90);
+  setTimeout(hit, 320);
+}
+
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (S.cat) p.set("cat", S.cat);
+  if (S.q) p.set("q", S.q);
+  if (S.page > 1) p.set("page", S.page);
+  if (S.per !== 60) p.set("per", S.per);
+  const q = p.toString();
+  history.replaceState(null, "", q ? "?" + q : location.pathname);
+}
+
+// 页码序列：1 … 3 4 [5] 6 7 … 20
+function pageNums(cur, last) {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+  const lo = Math.max(1, Math.min(cur - 2, last - 4));
+  const hi = Math.min(last, lo + 4);
+  const out = [];
+  if (lo > 1) { out.push(1); if (lo > 2) out.push("…"); }
+  for (let n = lo; n <= hi; n++) out.push(n);
+  if (hi < last) { if (hi < last - 1) out.push("…"); out.push(last); }
+  return out;
+}
+
+function renderPager() {
+  const el = $("#pager");
+  const last = pageCount();
+  if (!S.total) { el.innerHTML = ""; return; }
+  // 抽帧轮询会重绘整块，别把正在输入的跳页框清掉
+  const keep = document.activeElement?.id === "pgJump" ? $("#pgJump").value : "";
+  const from = (S.page - 1) * S.per + 1;
+  const to = Math.min(S.total, S.page * S.per);
+  const nums = pageNums(S.page, last).map(n => n === "…"
+    ? `<span class="dots">…</span>`
+    : `<button class="pg ${n === S.page ? "on" : ""}" data-pg="${n}">${n}</button>`).join("");
+  el.innerHTML = `
+    <span class="info">第 ${from}–${to} 条 · 共 ${S.total} 条 · ${S.page}/${last} 页</span>
+    <button class="pg" data-pg="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>上一页</button>
+    ${nums}
+    <button class="pg" data-pg="${S.page + 1}" ${S.page >= last ? "disabled" : ""}>下一页</button>
+    <span class="jump">跳至<input class="input" id="pgJump" inputmode="numeric" value="${esc(keep)}">页</span>
+    <select id="pgPer">
+      ${[30, 60, 120, 240].map(v => `<option value="${v}" ${v === S.per ? "selected" : ""}>每页 ${v}</option>`).join("")}
+    </select>`;
+  el.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => goPage(+b.dataset.pg));
+  const jump = $("#pgJump");
+  if (keep) { jump.focus(); jump.setSelectionRange(keep.length, keep.length); }
+  jump.onkeydown = (e) => {
+    if (e.key !== "Enter") return;
+    const n = parseInt(jump.value, 10);
+    if (n) goPage(n); else jump.value = "";
+  };
+  $("#pgPer").onchange = (e) => {
+    S.per = +e.target.value; S.page = 1;
+    clearTimeout(S.timer);
+    load().then(toTop);
+  };
+}
+
+function renderGrid() {
+  $("#empty").hidden = S.clips.length > 0;
+  $("#grid").innerHTML = S.clips.map((c, i) => {
+    const risks = (c.tags || []).filter(t => t.axis === "risk");
+    const cover = c.cover_url
+      ? `style="background-image:url('${c.cover_url}')"`
+      : "";
+    const ph = c.status === "extracting" ? "抽帧中…" : (c.status === "failed" ? "抽帧失败" : "无封面");
+    const on = S.sel.has(c.id);
+    return `<div class="card ${on ? "sel" : ""}" data-i="${i}">
+      <span class="pick" data-pick="${i}" title="${on ? "取消选中" : "选中这条"}">${on ? "✓" : ""}</span>
+      <div class="cov" ${cover}>
+        ${c.cover_url ? "" : `<div class="ph">${ph}</div>`}
+        ${risks.length ? `<div class="risk">${esc(risks[0].name)}</div>` : ""}
+        <div class="dur">${(c.duration || 0).toFixed(1)}s</div>
+      </div>
+      <div class="bd">
+        <div class="nm">${esc(c.name || "未命名")}</div>
+        <div class="tg">${esc((c.tags || []).slice(0, 4).map(t => t.name).join(" · ") || "无标签")}</div>
+      </div>
+    </div>`;
+  }).join("");
+  $("#grid").querySelectorAll(".card").forEach(el => {
+    el.onclick = (e) => {
+      if (e.target.closest(".pick")) { toggleSel(S.clips[+el.dataset.i].id); return; }
+      openDetail(S.clips[+el.dataset.i]);
+    };
+  });
+
+  renderPager();
+  renderBulk();
+}
+
+// ---------------------------------------------------------------- 多选批量删除
+function toggleSel(id) {
+  if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id);
+  S.bulkArmed = false;
+  renderGrid();
+}
+
+function renderBulk() {
+  const bar = $("#bulkbar");
+  const n = S.sel.size;
+  // 顶部「导出」跟着选中走：选了就只导选中的，别让人以为点了会导整库
+  const expBtn = $("#libExportBtn");
+  if (expBtn) {
+    expBtn.textContent = n ? `导出选中 (${n})` : "导出";
+    expBtn.title = n
+      ? `只导出选中的 ${n} 条素材（每条切片带走，不带原片）`
+      : "把素材库打成 zip：原片 + 片段 + 标签。选着某个品类时只导这个品类";
+  }
+  if (!n) {
+    bar.hidden = true;
+    bar.innerHTML = "";
+    bar.classList.remove("confirm");
+    S.bulkArmed = false;
+    return;
+  }
+  bar.hidden = false;
+  bar.classList.toggle("confirm", S.bulkArmed);
+  const pageIds = S.clips.map(c => c.id);
+  const allPicked = pageIds.length > 0 && pageIds.every(id => S.sel.has(id));
+  if (S.bulkArmed) {
+    bar.innerHTML = `<span class="hint" id="bulkHint">删除这 ${n} 条素材？</span>
+      <button class="btn small" data-bulk="cancel">取消</button>
+      <button class="btn small danger" data-bulk="ok">确认删除</button>`;
+  } else {
+    bar.innerHTML = `已选 <b>${n}</b> 条
+      <button class="btn small" data-bulk="all">${allPicked ? "取消本页" : "全选本页"}</button>
+      <button class="btn small" data-bulk="clear">清空</button>
+      <button class="btn small" data-bulk="export">导出选中</button>
+      <button class="btn small danger" data-bulk="del">删除选中</button>
+      <button class="x" data-bulk="hide" title="收起">×</button>`;
+  }
+}
+
+async function armBulkDelete() {
+  const ids = [...S.sel];
+  if (!ids.length) return;
+  S.bulkArmed = true;
+  renderBulk();
+  const hint = $("#bulkHint");
+  let used = [];
+  try {
+    const r = await fetch(`/api/clips/delete-impact?ids=${encodeURIComponent(ids.join(","))}`);
+    if (r.ok) used = (await r.json()).projects || [];
+  } catch (_) { /* 查不到就按普通确认走 */ }
+  if (!hint || !S.bulkArmed) return;
+  let msg = `删除这 ${ids.length} 条素材？原片不会被删。`;
+  if (used.length) {
+    const names = used.slice(0, 2).map(p => `「${p.title}」`).join("、");
+    msg += `\n其中 ${used.length} 条正被${names}${used.length > 2 ? "等" : ""}使用，会从工程里一起摘掉。`;
+  }
+  hint.textContent = msg;
+}
+
+async function doBulkDelete() {
+  const ids = [...S.sel];
+  if (!ids.length) return;
+  const ok = document.querySelector('[data-bulk="ok"]');
+  if (ok) { ok.disabled = true; ok.textContent = "删除中…"; }
+  const r = await fetch("/api/clips/batch-delete", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, confirm: true }),
+  });
+  if (!r.ok) {
+    let m = "删除失败";
+    try { m = (await r.json()).detail || m; } catch (_) { /* 忽略 */ }
+    toast(m, true);
+    S.bulkArmed = false; renderBulk(); return;
+  }
+  const res = await r.json();
+  S.sel.clear(); S.bulkArmed = false;
+  toast(`已删除 ${res.deleted} 条素材`
+    + (res.stripped_projects ? `，${res.stripped_projects} 个工程里的引用已摘掉` : ""));
+  await refreshStats();
+  renderCats();
+  reloadInPlace();          // 还停在这一页，不弹回第 1 页
+}
+
+// 只导选中的：不带原片，每条片段按时间码切出来带走，包小很多
+function exportSelected() {
+  const ids = [...S.sel];
+  if (!ids.length) return;
+  Portable.exportBundle("library", { media: true, clip_ids: ids },
+    `只打包选中的 ${ids.length} 条片段（每条切片带走，不带原片）。`);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-bulk]");
+  if (!b) return;
+  const act = b.dataset.bulk;
+  if (act === "all") {
+    const pageIds = S.clips.map(c => c.id);
+    const allPicked = pageIds.every(id => S.sel.has(id));
+    pageIds.forEach(id => allPicked ? S.sel.delete(id) : S.sel.add(id));
+    S.bulkArmed = false; renderGrid();
+  } else if (act === "clear") {
+    S.sel.clear(); S.bulkArmed = false; renderGrid();
+  } else if (act === "del") {
+    armBulkDelete();
+  } else if (act === "export") {
+    exportSelected();
+  } else if (act === "cancel") {
+    S.bulkArmed = false; renderBulk();
+  } else if (act === "ok") {
+    doBulkDelete();
+  } else if (act === "hide") {
+    S.sel.clear(); S.bulkArmed = false; renderGrid();
+  }
+});
+
+// ---------------------------------------------------------------- 详情
+let cur = null;
+
+function openDetail(c) {
+  cur = c;
+  const wrap = document.createElement("div");
+  wrap.className = "modal-bg";
+  wrap.innerHTML = `
+    <div class="modal">
+      <div class="hd">
+        <input class="input" id="dName" value="${esc(c.name || "")}"
+               style="font-size:15px;border:0;padding:2px 0;background:transparent;max-width:430px">
+        <span class="badge">${(c.duration || 0).toFixed(1)}s</span>
+        <span class="badge ${c.status === "ready" ? "ok" : c.status === "failed" ? "err" : "run"}">
+          ${c.status === "ready" ? "已就绪" : c.status === "failed" ? "抽帧失败" : "抽帧中"}</span>
+        <button class="x" title="关闭">×</button>
+      </div>
+      <div class="bd2">
+        <div>
+          <video id="dvid" src="${c.src_url}" preload="metadata" playsinline controls muted></video>
+          <div class="row" style="gap:8px;margin:6px 0 2px">
+            <button class="btn small" id="dSound" title="素材预览默认静音，需要听声音再点">🔇 已静音</button>
+          </div>
+          <div class="stripbox" id="dstrip">${c.strip_url
+            ? `<img src="${c.strip_url}" alt="胶片条">` : `<div class="empty" style="padding:16px">暂无胶片条</div>`}</div>
+          <div class="frame-row" id="dframes"></div>
+        </div>
+        <div>
+          <div class="fld">
+            <label>描述（标签自动拼的，也可以手改）</label>
+            <input class="input" id="dSummary" value="${esc(c.summary || "")}"
+                   placeholder="选下面的标签就会自动生成">
+          </div>
+          <div id="dTags"></div>
+          <div class="fld" style="margin-top:10px">
+            <label>备注</label>
+            <textarea class="textarea" id="dNote" style="min-height:52px"
+              placeholder="例如：这条有竞品 logo，只能用 0-2 秒">${esc(c.note || "")}</textarea>
+          </div>
+          <div class="fld">
+            <label>时间码 / 来源</label>
+            <div class="kv">
+              <span>入点 <b>${c.t_in.toFixed(2)}s</b></span>
+              <span>出点 <b>${c.t_out.toFixed(2)}s</b></span>
+              <span>来源 <a href="/library/upload?src=${esc(c.source_id)}" title="从这条原片继续标素材">接着标这条原片</a></span>
+            </div>
+          </div>
+          <div class="fld">
+            <label>入点 / 出点（粗调，0.1 秒）</label>
+            <div class="row" style="gap:8px">
+              <input class="input" id="dIn" type="number" step="0.1" value="${c.t_in}" style="width:100px">
+              <input class="input" id="dOut" type="number" step="0.1" value="${c.t_out}" style="width:100px">
+              <button class="btn small" id="dRe">按数字重抽</button>
+            </div>
+            <button class="btn small primary" id="dEdit" style="margin-top:8px;width:100%">
+              逐帧重新编辑（首尾带进别的镜头，用这个收）
+            </button>
+            ${c.status === "failed" ? `<div style="font-size:11px;line-height:1.7;margin-top:6px;color:#c0392b">
+              上次抽图失败了，直接再点一次「按数字重抽」通常就好。<br>${esc((c.err || "").slice(-80))}</div>` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="ft">
+        <button class="btn primary" id="dExport">导出 mp4</button>
+        <span class="faint" id="dExpPath" style="font-size:11px"></span>
+        <span class="grow"></span>
+        <button class="btn" id="dSave">保存修改</button>
+        <button class="btn danger" id="dDel">删除</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+
+  // 预览按入点定位；素材默认静音，想看听声音再自己开
+  const v = wrap.querySelector("#dvid");
+  const soundBtn = wrap.querySelector("#dSound");
+  const syncSound = () => {
+    soundBtn.textContent = v.muted ? "🔇 已静音" : "🔊 有声音";
+    soundBtn.classList.toggle("primary", !v.muted);
+  };
+  soundBtn.onclick = () => { v.muted = !v.muted; syncSound(); };
+  v.onvolumechange = syncSound;
+  syncSound();
+  v.onloadedmetadata = () => { v.currentTime = c.t_in + 0.05; };
+  v.ontimeupdate = () => { if (v.currentTime >= c.t_out) { v.pause(); v.currentTime = c.t_in + 0.05; } };
+
+  wrap.querySelector("#dframes").innerHTML = (c.frame_urls || []).map((u, i) =>
+    `<img src="${u}" title="${esc((c.frame_names || [])[i] || "")}"
+          onclick="window.open('${u}','_blank')">`).join("");
+  renderDetailTags(wrap);
+
+  // 老版本拼的描述会漏掉自定义维度（比如「工艺」）。只要现在这条描述跟老算法的
+  // 结果是同一批词（顺序不管），就认定它是机器拼的，顺手按新规则补全；手改过的不动。
+  {
+    const sumEl = wrap.querySelector("#dSummary");
+    const picked = (c.tags || []).map(t => S.tags.find(x => x.id === t.id) || t);
+    const legacy = composeLegacy(picked);
+    const fresh = composeFrom(wrap);
+    if (!sumEl.value.trim()) sumEl.value = fresh;
+    else if (fresh && sameWords(sumEl.value, legacy) && !sameWords(fresh, legacy)) sumEl.value = fresh;
+  }
+
+  wrap.querySelector(".x").onclick = closeDetail;
+  wrap.onclick = (e) => { if (e.target === wrap) closeDetail(); };
+
+  wrap.querySelector("#dSave").onclick = async () => {
+    const body = {
+      name: $("#dName").textContent.trim(),
+      summary: $("#dSummary").value.trim(),
+      note: $("#dNote").value.trim(),
+      tag_ids: [...wrap.querySelectorAll("[data-on='1']")].map(el => el.dataset.tag),
+    };
+    const tIn = parseFloat($("#dIn").value), tOut = parseFloat($("#dOut").value);
+    if (isFinite(tIn) && isFinite(tOut)) { body.t_in = tIn; body.t_out = tOut; }
+    const r = await fetch(`/api/clips/${c.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!r.ok) return toast((await r.json()).detail || "保存失败", true);
+    toast("已保存");
+    closeDetail(); reloadInPlace();     // 改完还停在这张卡片这一屏
+  };
+
+  wrap.querySelector("#dEdit").onclick = () => {
+    const back = location.pathname + location.search;
+    location.href = `/library/upload?src=${encodeURIComponent(c.source_id)}` +
+      `&clip=${encodeURIComponent(c.id)}&back=${encodeURIComponent(back)}`;
+  };
+
+  wrap.querySelector("#dRe").onclick = async () => {
+    const tIn = parseFloat($("#dIn").value), tOut = parseFloat($("#dOut").value);
+    await fetch(`/api/clips/${c.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ t_in: tIn, t_out: tOut }),
+    });
+    await fetch(`/api/clips/${c.id}/reframe`, { method: "POST" });
+    toast("在后台重抽图，几秒后刷新");
+    closeDetail(); reloadInPlace();
+  };
+
+  wrap.querySelector("#dExport").onclick = async () => {
+    const btn = wrap.querySelector("#dExport");
+    btn.disabled = true; btn.textContent = "切片中…";
+    const r = await fetch("/api/clips/export", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [c.id] }),
+    });
+    btn.disabled = false; btn.textContent = "导出 mp4";
+    if (!r.ok) return toast("导出失败", true);
+    const it = (await r.json()).items[0];
+    $("#dExpPath").innerHTML = `已存到 <span class="mono">素材库/${esc(decodeURI(it.url.replace("/library-files/", "")))}</span>
+      <a href="${it.url}" download>下载</a>`;
+    toast("导出完成");
+  };
+
+  wrap.querySelector("#dDel").onclick = async () => {
+    if (!confirm("删除这条素材？原片不会被删，用它的工程会失去这个镜头。")) return;
+    await fetch(`/api/clips/${c.id}`, { method: "DELETE" });
+    S.sel.delete(c.id);
+    closeDetail(); refreshStats().then(renderCats); reloadInPlace();
+  };
+}
+
+// 顶部「分类管理」：不针对某条素材，单纯整理分类表
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#btnTagAdmin2")) return;
+  TagAdmin.open({
+    tags: S.tags, axes: S.axes, axis: "subject",
+    onChanged: (tags, axes) => {
+      S.tags = tags; S.axes = axes;
+      renderFilters();
+      load();
+    },
+  });
+});
+
+function renderDetailTags(wrap) {
+  const box = wrap.querySelector("#dTags");
+  const sel = new Set((cur.tags || []).map(t => t.id));
+  box.innerHTML = S.axes.map(ax => `
+    <div class="axe">
+      <div class="t">${esc(ax.name)}<button class="mini" data-newtag="${esc(ax.key)}"
+        title="管理「${esc(ax.name)}」分类：可新增、改名、删除">＋</button></div>
+      <div class="chips">
+        ${S.tags.filter(t => t.axis === ax.key).map(t => `
+          <span class="tag ${sel.has(t.id) ? "on" : ""}" data-tag="${t.id}" data-on="${sel.has(t.id) ? 1 : 0}">
+            ${esc(t.name)}</span>`).join("")}
+      </div>
+    </div>`).join("");
+
+  // 编辑到一半发现缺个分类，就地解决，不用退出重进
+  box.querySelectorAll("[data-newtag]").forEach(el => el.onclick = (e) => {
+    e.stopPropagation();
+    TagAdmin.open({
+      tags: S.tags, axes: S.axes, axis: el.dataset.newtag,
+      onChanged: (tags, axes) => {
+        S.tags = tags; S.axes = axes;
+        renderDetailTags(wrap);
+      },
+    });
+  });
+
+  box.querySelectorAll("[data-tag]").forEach(el => el.onclick = () => {
+    const on = el.dataset.on === "1";
+    el.dataset.on = on ? "0" : "1";
+    el.classList.toggle("on", !on);
+    // 描述跟着标签变，用户手改过就不覆盖
+    const sum = $("#dSummary");
+    if (!sum.dataset.dirty) sum.value = composeFrom(wrap);
+  });
+  $("#dSummary").oninput = () => { $("#dSummary").dataset.dirty = "1"; };
+}
+
+function composeFrom(wrap) {
+  const ids = new Set([...wrap.querySelectorAll("[data-on='1']")].map(el => el.dataset.tag));
+  return composeNames(S.tags.filter(t => ids.has(t.id)));
+}
+
+// 描述 = 按维度顺序把选中的标签拼起来。顺序取服务端的（自带维度 + 自己加的维度，
+// 比如「工艺」），风险维度不拼——那是筛片用的，不是画面内容。
+function axisKeys() {
+  const ax = (S.axes || []).slice();
+  ax.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  return ax.map(a => a.key);
+}
+
+function composeNames(picked) {
+  const keys = axisKeys();
+  const out = [];
+  const push = (t) => { if (t.name && !out.includes(t.name)) out.push(t.name); };
+  for (const k of keys) {
+    if (k === "risk") continue;
+    picked.filter(t => t.axis === k).forEach(push);
+  }
+  // 维度被删了但标签还挂着的，补在最后，别让它凭空消失
+  picked.filter(t => !keys.includes(t.axis) && t.axis !== "risk").forEach(push);
+  return out.join(" · ");
+}
+
+// 老版本只认这几个内置维度，用它判断「这条描述是机器拼的还是手改的」
+function composeLegacy(picked) {
+  const order = ["subject", "size", "move", "mood", "use"];
+  const parts = [];
+  for (const ax of order) picked.filter(t => t.axis === ax).forEach(t => parts.push(t.name));
+  return parts.join(" · ");
+}
+
+// 两段描述是不是同一批词（不管先后顺序）
+function sameWords(a, b) {
+  const cut = (s) => (s || "").split(/[·・\/,，、\s]+/).filter(Boolean).sort().join("|");
+  return cut(a) === cut(b);
+}
+
+function closeDetail() {
+  document.querySelector(".modal-bg")?.remove();
+  cur = null;
+}
+
+function toast(msg, err) {
+  const d = document.createElement("div");
+  d.className = "toast" + (err ? " err" : "");
+  d.textContent = msg;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
+
+// ---------------- 导入 / 导出 ----------------
+$("#libExportBtn").onclick = () => {
+  if (S.sel.size) { exportSelected(); return; }
+  const cat = S.cat ? (S.cats.find(c => c.id === S.cat) || {}).name : "";
+  Portable.exportBundle("library", { media: true, category_id: S.cat || "" },
+    cat ? `只导「${cat}」这个品类。原片一起打包，大库要几分钟。`
+        : "整库打包：原片 + 片段 + 标签。原片多的话要几分钟。");
+};
+
+// ---------------- 打开文件夹 ----------------
+$("#libOpenBtn").onclick = async () => {
+  const p = new URLSearchParams({ category: S.cat || "" });
+  try {
+    const r = await (await fetch("/api/library/open", { method: "POST", body: p })).json();
+    if (r.ok === false) throw new Error(r.detail || "打不开");
+    toast("已打开 " + (r.label || "素材库"));
+  } catch (e) {
+    toast("打不开文件夹：" + e.message, true);
+  }
+};
+
+// ---------------- 补封面 ----------------
+// 导出包只装视频（帧图是本机缓存），导入后后台补；
+// 中途关掉程序、或者某几条抽图失败，就靠这个按钮接着补。
+let coverTimer = null;
+
+async function coverCount() {
+  try {
+    const p = new URLSearchParams({ lib: "mat", category: S.cat || "" });
+    return await (await fetch("/api/library/covers?" + p)).json();
+  } catch { return { missing: 0, running: 0 }; }
+}
+
+async function paintCoverBtn(stat) {
+  const b = $("#btnCovers");
+  const n = Number(stat.missing || 0);
+  b.hidden = n === 0;
+  b.textContent = n ? `补封面 (${n})` : "补封面";
+  b.disabled = Number(stat.running || 0) > 0;
+  b.title = stat.running
+    ? `后台正在抽帧，还剩 ${n} 条没出图`
+    : `还有 ${n} 条没有帧图。导入会自动补；中途断了就点这里接着补`;
+}
+
+async function syncCoverBtn() { await paintCoverBtn(await coverCount()); }
+
+function watchCovers(left = 240) {          // 4 秒一次，最多盯 16 分钟
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(async () => {
+    const st = await coverCount();
+    await paintCoverBtn(st);
+    if (!st.missing) { await load(); toast("封面补完了"); return; }
+    if (st.running && left > 0) watchCovers(left - 1);
+  }, 4000);
+}
+
+$("#btnCovers").onclick = async () => {
+  const b = $("#btnCovers");
+  b.disabled = true;
+  try {
+    const r = await (await fetch("/api/library/covers", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lib: "mat", category: S.cat || "" }),
+    })).json();
+    if (!r.queued) {
+      toast(r.running ? "已经在抽了，等它跑完就好" : "没有缺封面的素材");
+      b.disabled = !!r.running;
+      return;
+    }
+    toast(`已排队补 ${r.queued} 条封面，抽完自动刷新`);
+    watchCovers();
+  } catch (e) {
+    toast("启动失败：" + e.message, true);
+    b.disabled = false;
+  }
+};
+
+$("#libImportBtn").onclick = async () => {
+  try {
+    await Portable.importBundle("library", () => location.reload());
+  } catch { /* 提示条已经说明原因 */ }
+};
+
+boot();
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

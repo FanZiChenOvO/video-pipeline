@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai库 · 素材与配音流水线</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .wrap { max-width: 1760px; }
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .side { padding: 12px; position: sticky; top: 76px; }
+  .side .head { font-size: 11px; color: var(--faint); letter-spacing: .5px; margin: 2px 0 8px; }
+  .side .head + .head { margin-top: 16px; }
+
+  .cat-item { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 8px;
+              cursor: pointer; font-size: 13px; margin-bottom: 2px; border: 1px solid transparent; }
+  .cat-item:hover { background: #fafaf8; }
+  .cat-item.on { background: var(--accent-bg); border-color: #cfe2f5; color: var(--accent); }
+  .cat-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-item .n { font-size: 11px; color: var(--faint); }
+  .cat-item.on .n { color: var(--accent); }
+
+  .side .stat { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px;
+                font-size: 11px; color: var(--faint); line-height: 1.9; }
+
+  .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .tools .search { flex: 1; min-width: 200px; }
+  .input { width: 100%; padding: 7px 11px; border: 1px solid var(--line2); border-radius: 8px;
+           font: inherit; font-size: 13px; background: #fff; }
+  .input:focus { outline: none; border-color: var(--accent); }
+  .fbtn { position: relative; }
+  .fbtn .dotn { position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px;
+                border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px;
+                display: grid; place-items: center; padding: 0 4px; }
+  .fbtn .dotn[hidden] { display: none; }
+  .fpanel { padding: 12px 14px; margin-bottom: 12px; display: none; }
+  .fpanel.on { display: block; }
+  .fpanel .axe { margin-bottom: 9px; }
+  .fpanel .axe .t { font-size: 10px; color: var(--faint); margin-bottom: 4px; letter-spacing: .5px; }
+
+  .grid-ai { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+          overflow: hidden; cursor: pointer; transition: box-shadow .12s, border-color .12s;
+          position: relative; }
+  .card:hover { border-color: var(--line2); box-shadow: 0 3px 12px rgba(0,0,0,.07); }
+  .card .thumb { position: relative; aspect-ratio: 9 / 16; background: #ecebe5; overflow: hidden; }
+  .card .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .thumb .play { position: absolute; inset: 0; display: flex; align-items: center;
+                       justify-content: center; color: #fff; font-size: 30px;
+                       background: rgba(0,0,0,.16); opacity: 0; transition: opacity .12s; }
+  .card:hover .thumb .play { opacity: 1; }
+  .card .thumb .dur { position: absolute; right: 6px; bottom: 6px; padding: 1px 5px;
+                      border-radius: 4px; background: rgba(0,0,0,.62); color: #fff;
+                      font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .card .meta { padding: 7px 9px 9px; }
+  .card .meta .nm { font-size: 12px; line-height: 1.45; overflow: hidden;
+                    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+                    word-break: break-all; }
+  .card .meta .tags { margin-top: 5px; display: flex; gap: 3px; flex-wrap: wrap; max-height: 34px;
+                      overflow: hidden; }
+  .card .meta .none { font-size: 10.5px; color: var(--faint); }
+  /* 口播原文：卡片上一眼能认出这条是哪句台词出的片 */
+  .card .meta .vo { margin-top: 4px; font-size: 10.5px; line-height: 1.5; color: var(--muted);
+                    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2;
+                    -webkit-box-orient: vertical; word-break: break-all; }
+  .chip { padding: 1px 6px; border-radius: 999px; font-size: 10.5px; white-space: nowrap; }
+  .chip.seg { background: var(--accent-bg); color: var(--accent); }
+  .chip.custom { background: var(--ok-bg); color: var(--ok); }
+  .chip.plain { background: #f1f0ea; color: var(--muted); }
+
+  /* 多选 */
+  .card .pick { position: absolute; left: 6px; top: 6px; z-index: 3; width: 20px; height: 20px;
+                border-radius: 5px; border: 1.5px solid rgba(255,255,255,.9);
+                background: rgba(0,0,0,.42); cursor: pointer; display: grid; place-items: center;
+                color: #fff; font-size: 13px; line-height: 1; opacity: .8;
+                box-shadow: 0 1px 4px rgba(0,0,0,.3);
+                transition: opacity .12s, background .12s; }
+  .card:hover .pick { opacity: 1; }
+  .card:hover .pick { opacity: 1; }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+  .card.sel .pick { opacity: 1; background: var(--accent); border-color: var(--accent); }
+  .card.sel .thumb::after { content: ""; position: absolute; inset: 0; background: rgba(24,95,165,.12); }
+  .bulkbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 70;
+             display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+             background: #2a2a24; color: #fff; border-radius: 10px;
+             box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 13px; max-width: calc(100vw - 32px); }
+  .bulkbar[hidden] { display: none; }
+  .bulkbar b { color: #ffd9a8; }
+  .bulkbar .btn { background: rgba(255,255,255,.12); border-color: transparent; color: #fff; }
+  .bulkbar .btn:hover { background: rgba(255,255,255,.22); }
+  .bulkbar .btn.danger { background: var(--danger); border-color: var(--danger); }
+  .bulkbar .btn.danger:hover { background: #8d2424; }
+  .bulkbar .hint { font-size: 11.5px; color: #e7c9c9; max-width: 460px; line-height: 1.5;
+                   white-space: pre-line; }
+  .bulkbar .x { border: 0; background: none; color: #b9b8b0; font-size: 16px;
+                cursor: pointer; line-height: 1; padding: 0 2px; }
+  .bulkbar.confirm { background: #4a1f1f; }
+
+  .empty { padding: 46px 0; text-align: center; color: var(--faint); font-size: 13px; }
+  .empty b { color: var(--text); font-weight: 500; }
+
+  /* 分页：和素材库同一套样子，两页之间不用重新认 */
+  .pager { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+           padding: 16px 2px 30px; font-size: 12px; color: var(--muted); }
+  .pager .pg { min-width: 30px; height: 29px; padding: 0 8px; border: 1px solid var(--line);
+               background: var(--panel); border-radius: 7px; cursor: pointer; color: var(--muted);
+               font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums;
+               display: inline-flex; align-items: center; justify-content: center; }
+  .pager .pg:hover:not(:disabled) { border-color: var(--line2); color: var(--text); }
+  .pager .pg.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  .pager .pg:disabled { opacity: .4; cursor: default; }
+  .pager .dots { color: var(--faint); padding: 0 2px; }
+  .pager .info { color: var(--faint); margin-right: auto; }
+  .pager .jump { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); }
+  .pager .jump input { width: 46px; height: 29px; text-align: center; padding: 0 4px; }
+  .pager select { height: 29px; font-size: 12px; padding: 0 4px; border-radius: 7px;
+                  border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+                  font-family: inherit; }
+
+  /* 详情弹窗：左边看片，右边改标签 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(30,30,28,.45); z-index: 60;
+              display: flex; align-items: flex-start; justify-content: center; padding: 22px;
+              overflow: auto; }
+  .modal { background: var(--panel); border-radius: 12px; width: 900px; max-width: 100%;
+           max-height: calc(100vh - 44px); display: flex; flex-direction: column;
+           box-shadow: 0 12px 44px rgba(0,0,0,.2); overflow: hidden; }
+  .modal .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+               border-bottom: 1px solid var(--line); flex: none; }
+  .modal .hd .x { margin-left: auto; border: 0; background: none; font-size: 20px;
+                  color: var(--faint); cursor: pointer; line-height: 1; }
+  .modal .bd2 { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px;
+                padding: 16px; overflow: auto; flex: 1; min-height: 0; }
+  .modal video { width: 100%; background: #111; border-radius: 8px; display: block; }
+  .modal .fld { margin-bottom: 12px; }
+  .modal .fld > label { font-size: 10px; color: var(--faint); display: block; margin-bottom: 4px;
+                        letter-spacing: .5px; }
+  .modal .axe { margin-bottom: 9px; }
+  .modal .axe .t { font-size: 10px; color: var(--faint); margin-bottom: 4px; }
+  .modal .kv { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .modal .kv b { color: var(--text); font-weight: 500; }
+  .modal .ft { display: flex; gap: 8px; align-items: center; padding: 12px 16px;
+               border-top: 1px solid var(--line); flex-wrap: wrap; flex: none; }
+  .modal .ft .grow { flex: 1; }
+
+  .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
+           background: #22211e; color: #fff; padding: 8px 16px; border-radius: 8px;
+           font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 90; }
+  .toast.on { opacity: 1; }
+  .toast.err { background: var(--danger); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>ai库</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/storyboard">工程</a>
+    <a href="/tasks">任务</a>
+    <a href="/library">素材库</a>
+    <a href="/ai-library" class="active">ai库</a>
+    <a href="/characters">角色库</a>
+    <a href="/settings">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn small" id="btnImport"
+    title="导入别的机器导出的 ai库 包（.zip）：mp4 + 小类型 + 标签 + 备注一起带过来，重复的自动跳过">导入</button>
+  <button class="btn small" id="btnExport"
+    title="把 ai库 打成 zip：mp4 + 小类型 + 标签 + 备注。选着某个品类时只导这个品类">导出</button>
+  <button class="btn small" id="btnCovers" hidden
+    title="导出包不带帧图。导入后会自动补；如果中途关了程序或抽图失败，点这里接着补">补封面</button>
+  <button class="btn primary small" id="btnUpload"
+    title="把成片直接传进 ai库（整片入库，不切）">＋ 上传</button>
+  <button class="btn small" id="btnOpen" title="在资源管理器里打开当前品类的 ai库 文件夹">打开文件夹</button>
+  <button class="btn small" id="btnTagAdmin" title="管理标签：新增、改名、排序（和素材库共用同一套）">分类管理</button>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <div class="panel side">
+      <div class="head">品类</div>
+      <div id="cats"></div>
+      <div class="head">小类型</div>
+      <div id="kinds"></div>
+      <div class="stat" id="stat"></div>
+    </div>
+
+    <div>
+      <div class="tools">
+        <div class="search">
+          <input class="input" id="q" placeholder="搜片子名、标签、备注…">
+        </div>
+        <button class="btn fbtn" id="btnFilter">标签筛选<span class="dotn" id="fcount" hidden>0</span></button>
+        <button class="btn" id="btnReset">重置</button>
+        <button class="btn" id="btnSelectAll">全选本页</button>
+        <button class="btn" id="btnRefresh">刷新</button>
+      </div>
+
+      <div class="panel fpanel" id="fpanel">
+        <div id="fbody"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:2px">
+          <span class="faint" style="font-size:11px">同一维度内是「或」，不同维度之间是「且」</span>
+          <button class="btn small" id="btnFclear" style="margin-left:auto">清除已选</button>
+        </div>
+      </div>
+
+      <div class="grid-ai" id="grid"></div>
+      <div class="empty" id="empty" hidden></div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bulkbar" id="bulkbar" hidden></div>
+<div class="toast" id="toast"></div>
+
+<script src="/static/tagadmin.js"></script>
+<script src="/static/portable-ui.js?v=20261207b"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtT = (s) => {
+  s = Math.max(0, Math.round(Number(s) || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+let S = { cats: [], kinds: [], stats: null, tags: [], axes: [],
+          cat: "", q: "", picked: new Set(),
+          clips: [], total: 0, page: 1, per: 60, loading: false,
+          sel: new Set(), bulkArmed: false, cur: null };
+
+function toast(msg, err) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!err);
+  t.classList.add("on");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove("on"), err ? 3600 : 2000);
+}
+
+const kindTags = () => S.tags.filter((t) => t.axis === "aikind");
+const kindOf = (tagId) => kindTags().find((t) => t.id === tagId) || null;
+
+async function boot() {
+  await refreshStats();
+  await loadTags();
+  const qs = new URLSearchParams(location.search);
+  S.cat = qs.get("cat") ?? "";
+  S.q = qs.get("q") ?? "";
+  S.page = Math.max(1, parseInt(qs.get("page") || "1", 10) || 1);
+  S.per = [30, 60, 120, 240].includes(+qs.get("per")) ? +qs.get("per") : 60;
+  for (const id of (qs.get("tags") || "").split(",")) {
+    if (id.trim() && S.tags.some((t) => t.id === id.trim())) S.picked.add(id.trim());
+  }
+  $("#q").value = S.q;
+  if (S.picked.size) $("#fpanel").classList.add("on");
+  renderSide(); renderFilters();
+  await load();
+  const cst = await coverCount();
+  await paintCoverBtn(cst);
+  if (cst.missing && cst.running) watchCovers();
+  // ?clip=<id> 直接开这一条的详情：分享/排查用，不用等它排在第一页
+  const openId = qs.get("clip") || "";
+  if (openId) {
+    try {
+      const c = await (await fetch(`/api/clips/${encodeURIComponent(openId)}`)).json();
+      if (c && c.id) openDetail(c);
+    } catch (_) { /* 片子不在了就当没带参数 */ }
+  }
+}
+
+async function refreshStats() {
+  const st = await (await fetch("/api/ai-library/stats")).json();
+  S.stats = st.stats || {};
+  S.cats = st.categories || [];
+  S.kinds = st.kinds || [];
+}
+
+async function loadTags() {
+  const t = await (await fetch("/api/ai-library/tags")).json();
+  S.tags = t.tags || [];
+  S.axes = t.axes || [];
+}
+
+// ---------------------------------------------------------------- 侧栏
+function renderSide() {
+  const total = S.stats?.total || 0;
+  let html = `<div class="cat-item ${S.cat === "" ? "on" : ""}" data-cat="">
+      <span class="nm">全部</span><span class="n">${total}</span></div>`;
+  for (const c of S.cats) {
+    html += `<div class="cat-item ${S.cat === c.id ? "on" : ""}" data-cat="${esc(c.id)}">
+        <span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+        <span class="n">${c.clips || 0}</span></div>`;
+  }
+  $("#cats").innerHTML = html;
+
+  // 小类型 = aikind 维度的标签，不是另一套分类：选中它就是加一个标签筛选
+  const onKind = kindTags().find((t) => S.picked.has(t.id)) || null;
+  let kh = `<div class="cat-item ${!onKind ? "on" : ""}" data-kind="">
+      <span class="nm">全部</span><span class="n">${total}</span></div>`;
+  for (const k of S.kinds) {
+    kh += `<div class="cat-item ${onKind && onKind.id === k.tag_id ? "on" : ""}"
+        data-kind="${esc(k.key)}" data-tag="${esc(k.tag_id)}">
+        <span class="nm" title="${esc(k.name)}">${esc(k.name)}</span>
+        <span class="n">${k.count || 0}</span></div>`;
+  }
+  $("#kinds").innerHTML = kh;
+
+  const secs = S.stats?.seconds || 0;
+  const byKind = (k) => (S.kinds.find((x) => x.key === k)?.count ?? 0);
+  $("#stat").innerHTML = `共 <b>${total}</b> 条 · ${fmtT(secs)}<br>` +
+    `口播 ${byKind("seg")} · 自定义 ${byKind("custom")}`;
+
+  document.querySelectorAll("[data-cat]").forEach((el) => {
+    el.onclick = () => { S.cat = el.dataset.cat; S.page = 1; renderSide(); load(); syncCoverBtn(); };
+  });
+  document.querySelectorAll("[data-kind]").forEach((el) => {
+    el.onclick = () => {
+      kindTags().forEach((t) => S.picked.delete(t.id));
+      if (el.dataset.tag) S.picked.add(el.dataset.tag);
+      S.page = 1; renderSide(); renderFilters(); load();
+    };
+  });
+}
+
+// ---------------------------------------------------------------- 标签筛选（小类型以外）
+function renderFilters() {
+  const shown = S.axes.filter((ax) => ax.key !== "aikind" &&
+    S.tags.some((t) => t.axis === ax.key));
+  $("#fbody").innerHTML = shown.length ? shown.map((ax) => `
+    <div class="axe">
+      <div class="t">${esc(ax.name)}</div>
+      <div class="chips">
+        ${S.tags.filter((t) => t.axis === ax.key).map((t) => `
+          <span class="tag ${S.picked.has(t.id) ? "on" : ""}" data-ftag="${t.id}">${esc(t.name)}</span>`
+          ).join("")}
+      </div>
+    </div>`).join("") : `<div class="faint" style="font-size:12px">还没有别的标签。点右上「分类管理」加几组。</div>`;
+
+  $("#fbody").querySelectorAll("[data-ftag]").forEach((el) => {
+    el.onclick = () => {
+      const id = el.dataset.ftag;
+      S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id);
+      S.page = 1; renderSide(); renderFilters(); load();
+    };
+  });
+  const n = [...S.picked].filter((id) => !kindTags().some((t) => t.id === id)).length;
+  $("#fcount").hidden = !n;
+  $("#fcount").textContent = n;
+}
+
+$("#btnFilter").onclick = () => $("#fpanel").classList.toggle("on");
+$("#btnFclear").onclick = () => {
+  S.picked.clear(); S.page = 1; renderSide(); renderFilters(); load();
+};
+$("#btnReset").onclick = () => {
+  S.picked.clear(); S.q = ""; S.cat = ""; S.page = 1;
+  $("#q").value = ""; renderSide(); renderFilters(); load();
+};
+
+// ---------------------------------------------------------------- 卡片
+function chipOf(t) {
+  if (t.axis === "aikind") {
+    const k = S.kinds.find((x) => x.tag_id === t.id);
+    const cls = k && k.key === "custom" ? "custom" : "seg";
+    return `<span class="chip ${cls}">${esc(t.name)}</span>`;
+  }
+  return `<span class="chip plain">${esc(t.name)}</span>`;
+}
+
+function cardHtml(c) {
+  const cover = c.cover_url
+    ? `<img src="${esc(c.cover_url)}" alt="" loading="lazy">`
+    : "";
+  const name = c.name || c.source_name || c.id;
+  const tags = (c.tags || []).slice().sort((a, b) => (a.axis === "aikind" ? -1 : 0) -
+                                                   (b.axis === "aikind" ? -1 : 0));
+  const on = S.sel.has(c.id);
+  return `<div class="card ${on ? "sel" : ""}" data-id="${esc(c.id)}">
+    <span class="pick" data-pick="${esc(c.id)}" title="${on ? "取消选中" : "选中这条"}">${on ? "✓" : ""}</span>
+    <div class="thumb">${cover}
+      <div class="play">▶</div>
+      <span class="dur">${fmtT(c.duration)}</span>
+    </div>
+    <div class="meta">
+      <div class="nm" title="${esc(name)}">${esc(name)}</div>
+      ${c.note ? `<div class="vo" title="${esc(c.note)}">${esc(c.note)}</div>` : ""}
+      <div class="tags">${tags.length ? tags.map(chipOf).join("")
+        : `<span class="none">无标签</span>`}</div>
+    </div>
+  </div>`;
+}
+
+function paintEmpty() {
+  const el = $("#empty");
+  const has = S.clips.length > 0;
+  el.hidden = has;
+  if (!has) {
+    const catName = S.cat ? (S.cats.find((c) => c.id === S.cat)?.name || "") : "";
+    const hasFilter = S.q || S.picked.size;
+    el.innerHTML = hasFilter
+      ? `没有匹配的片子。<br>试试放宽筛选条件。`
+      : `ai库${catName ? " · " + esc(catName) : ""} 还没有片子。<br>在工程里跑 AI 口播或自定义任务，出片会自动进这里。`;
+  }
+}
+
+function bindCards() {
+  $("#grid").querySelectorAll(".card").forEach((el) => {
+    el.onclick = (e) => {
+      if (e.target.closest(".pick")) { toggleSel(el.dataset.id); return; }
+      openDetail(S.clips.find((x) => x.id === el.dataset.id));
+    };
+  });
+}
+
+function renderGrid() {
+  $("#grid").innerHTML = S.clips.map(cardHtml).join("");
+  bindCards();
+  paintEmpty();
+  renderPager();
+  renderBulk();
+}
+
+// 单选/取消选中只需要重绘当前页，不要重新请求
+function repaint() {
+  renderGrid();
+}
+
+// ---------------------------------------------------------------- 载入
+function queryParams() {
+  const p = new URLSearchParams({ category: S.cat, q: S.q });
+  if (S.picked.size) p.set("tags", [...S.picked].join(","));
+  p.set("limit", S.per);
+  p.set("offset", (S.page - 1) * S.per);
+  return p;
+}
+
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (S.cat) p.set("cat", S.cat);
+  if (S.q) p.set("q", S.q);
+  if (S.picked.size) p.set("tags", [...S.picked].join(","));
+  if (S.page > 1) p.set("page", S.page);
+  if (S.per !== 60) p.set("per", S.per);
+  const q = p.toString();
+  history.replaceState(null, "", q ? "?" + q : location.pathname);
+}
+
+const pageCount = () => Math.max(1, Math.ceil(S.total / S.per));
+
+function toTop() {
+  // 图片异步加载会让布局再变一次，单次 scrollTo 有时被滚动锚定顶回去
+  const hit = () => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  };
+  hit();
+  requestAnimationFrame(hit);
+  setTimeout(hit, 90);
+  setTimeout(hit, 320);
+}
+
+function goPage(n) {
+  const last = pageCount();
+  n = Math.min(last, Math.max(1, n | 0 || 1));
+  if (n === S.page) return;
+  S.page = n;
+  load().then(toTop);
+}
+
+// 页码序列：1 … 3 4 [5] 6 7 … 20
+function pageNums(cur, last) {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+  const lo = Math.max(1, Math.min(cur - 2, last - 4));
+  const hi = Math.min(last, lo + 4);
+  const out = [];
+  if (lo > 1) { out.push(1); if (lo > 2) out.push("…"); }
+  for (let n = lo; n <= hi; n++) out.push(n);
+  if (hi < last) { if (hi < last - 1) out.push("…"); out.push(last); }
+  return out;
+}
+
+function renderPager() {
+  const el = $("#pager");
+  const last = pageCount();
+  if (!S.total) { el.innerHTML = ""; return; }
+  // 重绘时别把正在输入的跳页框清掉
+  const keep = document.activeElement?.id === "pgJump" ? $("#pgJump").value : "";
+  const from = (S.page - 1) * S.per + 1;
+  const to = Math.min(S.total, S.page * S.per);
+  const nums = pageNums(S.page, last).map((n) => n === "…"
+    ? `<span class="dots">…</span>`
+    : `<button class="pg ${n === S.page ? "on" : ""}" data-pg="${n}">${n}</button>`).join("");
+  el.innerHTML = `
+    <span class="info">第 ${from}–${to} 条 · 共 ${S.total} 条 · ${S.page}/${last} 页</span>
+    <button class="pg" data-pg="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>上一页</button>
+    ${nums}
+    <button class="pg" data-pg="${S.page + 1}" ${S.page >= last ? "disabled" : ""}>下一页</button>
+    <span class="jump">跳至<input class="input" id="pgJump" inputmode="numeric" value="${esc(keep)}">页</span>
+    <select id="pgPer">
+      ${[30, 60, 120, 240].map((v) => `<option value="${v}" ${v === S.per ? "selected" : ""}>每页 ${v}</option>`).join("")}
+    </select>`;
+  el.querySelectorAll("[data-pg]").forEach((b) => { b.onclick = () => goPage(+b.dataset.pg); });
+  const jump = $("#pgJump");
+  if (keep) { jump.focus(); jump.setSelectionRange(keep.length, keep.length); }
+  jump.onkeydown = (e) => {
+    if (e.key !== "Enter") return;
+    const n = parseInt(jump.value, 10);
+    if (n) goPage(n); else jump.value = "";
+  };
+  $("#pgPer").onchange = (e) => {
+    S.per = +e.target.value; S.page = 1;
+    load().then(toTop);
+  };
+}
+
+async function load() {
+  if (S.loading) return;
+  S.loading = true;
+  const seq = (S._seq = (S._seq || 0) + 1);
+  try {
+    const r = await (await fetch("/api/ai-library/clips?" + queryParams())).json();
+    if (seq !== S._seq) return;
+    S.total = r.total || 0;
+    const last = pageCount();
+    // 删到本页空了、或筛选后页数变少：退到最后一页，不给人一张空白页
+    if (S.page > last) { S.page = last; S.loading = false; return load(); }
+    S.clips = r.clips || [];
+    renderGrid();
+    syncUrl();
+  } catch (e) {
+    toast("加载失败：" + e.message, true);
+  } finally {
+    S.loading = false;
+  }
+}
+
+// 刷新只重拉当前页：在第 5 页点刷新，还留在第 5 页
+$("#btnRefresh").onclick = async () => {
+  await Promise.all([refreshStats(), loadTags()]);
+  renderSide(); renderFilters(); load();
+};
+$("#q").addEventListener("input", () => {
+  clearTimeout(S._qt);
+  S._qt = setTimeout(() => { S.q = $("#q").value.trim(); S.page = 1; load(); }, 280);
+});
+
+// ---------------------------------------------------------------- 详情：看片 + 改标签
+function tagAxesHtml(selIds) {
+  return S.axes.filter((ax) => S.tags.some((t) => t.axis === ax.key)).map((ax) => `
+    <div class="axe">
+      <div class="t">${esc(ax.name)}</div>
+      <div class="chips">
+        ${S.tags.filter((t) => t.axis === ax.key).map((t) => `
+          <span class="tag ${selIds.has(t.id) ? "on" : ""}" data-tag="${t.id}"
+                data-on="${selIds.has(t.id) ? 1 : 0}">${esc(t.name)}</span>`).join("")}
+      </div>
+    </div>`).join("");
+}
+
+function openDetail(c) {
+  if (!c) return;
+  S.cur = c;
+  const selIds = new Set((c.tags || []).map((t) => t.id));
+  const wrap = document.createElement("div");
+  wrap.className = "modal-bg";
+  wrap.innerHTML = `
+    <div class="modal">
+      <div class="hd">
+        <b style="font-size:14px">${esc(c.name || c.source_name || c.id)}</b>
+        <span class="badge">${fmtT(c.duration)}</span>
+        <span class="badge" id="dKind"></span>
+        <button class="x" title="关闭">×</button>
+      </div>
+      <div class="bd2">
+        <div>
+          <video id="dvid" src="${esc(c.src_url || c.cut_url || "")}"
+                 preload="metadata" playsinline controls></video>
+          <div class="faint" style="font-size:11px;line-height:1.7;margin-top:8px;word-break:break-all">
+            文件位置<br><span class="mono">ai库/${esc(c.source_path || c.file || "")}</span>
+          </div>
+        </div>
+        <div>
+          <div class="fld">
+            <label>名字</label>
+            <input class="input" id="dName" value="${esc(c.name || "")}">
+          </div>
+          <div class="fld">
+            <label>标签（点一下开/关；小类型也在里面，改完就换了归类）</label>
+            <div id="dTags">${tagAxesHtml(selIds)}</div>
+          </div>
+          <div class="fld" style="margin-top:10px">
+            <label>备注</label>
+            <textarea class="textarea" id="dNote" style="min-height:52px"
+              placeholder="例如：这版口型没对上，留作备用">${esc(c.note || "")}</textarea>
+          </div>
+          <div class="fld">
+            <label>时长 / 来源</label>
+            <div class="kv">
+              <span>${fmtT(c.duration)}</span>
+              <span>镜头 <b>${esc((c.name || "").split("_")[0] || "—")}</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ft">
+        <button class="btn" id="dOpen">所在文件夹</button>
+        <span class="grow"></span>
+        <button class="btn" id="dSave">保存修改</button>
+        <button class="btn danger" id="dDel">删除这条</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+
+  wrap.querySelector(".x").onclick = closeDetail;
+  wrap.onclick = (e) => { if (e.target === wrap) closeDetail(); };
+
+  // 顶栏那个小类型 badge 跟着标签走：改了标签，标题旁边立刻就是新的类型
+  const syncKindBadge = () => {
+    const el = wrap.querySelector("#dKind");
+    if (!el) return;
+    const on = [...wrap.querySelectorAll("[data-on='1']")]
+      .map((x) => S.tags.find((t) => t.id === x.dataset.tag))
+      .filter((t) => t && t.axis === "aikind");
+    const t = on[0];
+    if (!t) { el.textContent = "未分类"; el.className = "badge"; return; }
+    const k = S.kinds.find((x) => x.tag_id === t.id);
+    el.textContent = t.name;
+    el.className = "badge " + (k && k.key === "custom" ? "ok" : "run");
+  };
+  syncKindBadge();
+
+  wrap.querySelectorAll("[data-tag]").forEach((el) => {
+    el.onclick = () => {
+      const on = el.dataset.on === "1";
+      el.dataset.on = on ? "0" : "1";
+      el.classList.toggle("on", !on);
+      // 小类型是单选：点了另一个就把同维度的其它标签摘掉
+      const t = S.tags.find((x) => x.id === el.dataset.tag);
+      if (t && t.axis === "aikind" && !on) {
+        wrap.querySelectorAll(`[data-tag]`).forEach((o) => {
+          const ot = S.tags.find((x) => x.id === o.dataset.tag);
+          if (ot && ot.axis === "aikind" && o !== el && o.dataset.on === "1") {
+            o.dataset.on = "0"; o.classList.remove("on");
+          }
+        });
+      }
+      syncKindBadge();
+    };
+  });
+
+  wrap.querySelector("#dSave").onclick = async () => {
+    const name = $("#dName").value.trim();
+    if (!name) return toast("名字不能为空", true);
+    const body = {
+      name,
+      note: $("#dNote").value.trim(),
+      tag_ids: [...wrap.querySelectorAll("[data-on='1']")].map((el) => el.dataset.tag),
+    };
+    const btn = wrap.querySelector("#dSave");
+    btn.disabled = true; btn.textContent = "保存中…";
+    const r = await fetch(`/api/clips/${c.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    btn.disabled = false; btn.textContent = "保存修改";
+    if (!r.ok) {
+      let m = "保存失败";
+      try { m = (await r.json()).detail || m; } catch (_) { /* 忽略 */ }
+      return toast(m, true);
+    }
+    toast("已保存");
+    closeDetail();
+    await Promise.all([refreshStats(), loadTags()]);
+    renderSide(); renderFilters(); load();      // 改标签后留在原页，别把人弹回第 1 页
+  };
+
+  wrap.querySelector("#dOpen").onclick = () => openFolder(c.category_id || S.cat,
+                                                          c.source_sub || c.sub || "");
+  wrap.querySelector("#dDel").onclick = async () => {
+    if (!confirm("删除这条片子？mp4 文件会一起删掉，工程里用到它的位置会摘掉，不可恢复。")) return;
+    await deleteIds([c.id]);
+    closeDetail();
+  };
+
+  const v = wrap.querySelector("#dvid");
+  v.play().catch(() => {});
+}
+
+function closeDetail() {
+  const v = document.querySelector(".modal-bg #dvid");
+  if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
+  document.querySelector(".modal-bg")?.remove();
+  S.cur = null;
+}
+
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
+
+// ---------------------------------------------------------------- 批量删除
+function toggleSel(id) {
+  S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
+  S.bulkArmed = false;
+  repaint();
+}
+
+function renderBulk() {
+  const bar = $("#bulkbar");
+  const n = S.sel.size;
+  // 顶部「导出」跟着选中走：选了就只导选中的
+  const expBtn = $("#btnExport");
+  if (expBtn) {
+    expBtn.textContent = n ? `导出选中 (${n})` : "导出";
+    expBtn.title = n
+      ? `只导出选中的 ${n} 条片子（标签、备注一起带上）`
+      : "把 ai库 打成 zip：mp4 + 小类型 + 标签 + 备注。选着某个品类时只导这个品类";
+  }
+  if (!n) {
+    bar.hidden = true; bar.innerHTML = ""; bar.classList.remove("confirm");
+    S.bulkArmed = false;
+    return;
+  }
+  bar.hidden = false;
+  bar.classList.toggle("confirm", S.bulkArmed);
+  const pageIds = S.clips.map((c) => c.id);
+  const allPicked = pageIds.length > 0 && pageIds.every((id) => S.sel.has(id));
+  if (S.bulkArmed) {
+    bar.innerHTML = `<span class="hint" id="bulkHint">删除这 ${n} 条？</span>
+      <button class="btn small" data-bulk="cancel">取消</button>
+      <button class="btn small danger" data-bulk="ok">确认删除</button>`;
+  } else {
+    bar.innerHTML = `已选 <b>${n}</b> 条
+      <button class="btn small" data-bulk="all">${allPicked ? "取消本页" : "全选本页"}</button>
+      <button class="btn small" data-bulk="clear">清空</button>
+      <button class="btn small" data-bulk="export">导出选中</button>
+      <button class="btn small danger" data-bulk="del">删除选中</button>
+      <button class="x" data-bulk="hide" title="收起">×</button>`;
+  }
+}
+
+// 只导选中的：mp4 + 标签 + 备注（口播原文）一起带走
+function exportSelected() {
+  const ids = [...S.sel];
+  if (!ids.length) return;
+  Portable.exportBundle("ai-library", { clip_ids: ids },
+    `只打包选中的 ${ids.length} 条片子，标签和备注一起带上。`);
+}
+
+async function armBulkDelete() {
+  const ids = [...S.sel];
+  if (!ids.length) return;
+  S.bulkArmed = true;
+  renderBulk();
+  let used = [];
+  try {
+    const r = await fetch(`/api/clips/delete-impact?ids=${encodeURIComponent(ids.join(","))}`);
+    if (r.ok) used = (await r.json()).projects || [];
+  } catch (_) { /* 查不到就按普通确认走 */ }
+  const hint = $("#bulkHint");
+  if (!hint || !S.bulkArmed) return;
+  let msg = `删除这 ${ids.length} 条？mp4 文件会一起删掉，不可恢复。`;
+  if (used.length) {
+    const names = used.slice(0, 2).map((p) => `「${p.title}」`).join("、");
+    msg += `\n其中 ${used.length} 条正被${names}${used.length > 2 ? "等" : ""}使用，会从工程里一起摘掉。`;
+  }
+  hint.textContent = msg;
+}
+
+async function deleteIds(ids) {
+  if (!ids.length) return;
+  const r = await fetch("/api/ai-library/batch-delete", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, confirm: true }),
+  });
+  if (!r.ok) {
+    let m = "删除失败";
+    try { m = (await r.json()).detail || m; } catch (_) { /* 忽略 */ }
+    return toast(m, true);
+  }
+  const res = await r.json();
+  ids.forEach((id) => { S.sel.delete(id); S.clips = S.clips.filter((c) => c.id !== id); });
+  S.total = Math.max(0, S.total - ids.length);
+  S.bulkArmed = false;
+  const freed = res.freed || {};
+  toast(`已删除 ${res.deleted || ids.length} 条`
+    + (freed.files ? `，清掉 ${freed.files} 个文件${freed.mb ? `（${freed.mb} MB）` : ""}` : "")
+    + (res.stripped_projects ? `，${res.stripped_projects} 个工程里的引用已摘掉` : ""));
+  await refreshStats();
+  renderSide(); renderFilters();
+  // 删完还停在这一页：只有本页被删空了才退一页（否则第 5 页删一条就弹回第 1 页）
+  if (!S.clips.length && S.page > 1) S.page -= 1;
+  const y = window.scrollY;
+  load().then(() => { if (y > 40) window.scrollTo(0, y); });
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-bulk]");
+  if (!b) return;
+  const act = b.dataset.bulk;
+  if (act === "all") {
+    const pageIds = S.clips.map((c) => c.id);
+    const allPicked = pageIds.every((id) => S.sel.has(id));
+    pageIds.forEach((id) => allPicked ? S.sel.delete(id) : S.sel.add(id));
+    S.bulkArmed = false; repaint();
+  } else if (act === "clear") {
+    S.sel.clear(); S.bulkArmed = false; repaint();
+  } else if (act === "del") {
+    armBulkDelete();
+  } else if (act === "export") {
+    exportSelected();
+  } else if (act === "cancel") {
+    S.bulkArmed = false; renderBulk();
+  } else if (act === "ok") {
+    const btn = document.querySelector('[data-bulk="ok"]');
+    if (btn) { btn.disabled = true; btn.textContent = "删除中…"; }
+    deleteIds([...S.sel]);
+  } else if (act === "hide") {
+    S.sel.clear(); S.bulkArmed = false; repaint();
+  }
+});
+
+$("#btnSelectAll").onclick = () => {
+  const pageIds = S.clips.map((c) => c.id);
+  const allPicked = pageIds.length > 0 && pageIds.every((id) => S.sel.has(id));
+  pageIds.forEach((id) => allPicked ? S.sel.delete(id) : S.sel.add(id));
+  S.bulkArmed = false;
+  repaint();
+};
+
+// ---------------------------------------------------------------- 打开文件夹 / 标签管理
+async function openFolder(cat, sub) {
+  const p = new URLSearchParams({ category: cat ?? S.cat, sub: sub ?? "" });
+  try {
+    const r = await (await fetch("/api/ai-library/open", { method: "POST", body: p })).json();
+    if (r.ok === false) throw new Error(r.detail || "打不开");
+    toast("已打开 " + (r.label || "ai库"));
+  } catch (e) {
+    toast("打不开文件夹：" + e.message, true);
+  }
+}
+
+$("#btnOpen").onclick = () => openFolder();
+$("#btnTagAdmin").onclick = () => TagAdmin.open({
+  tags: S.tags, axes: S.axes, axis: "aikind", lib: "ai",
+  onChanged: async (tags, axes) => {
+    S.tags = tags; S.axes = axes;
+    renderFilters(); renderSide();
+    S.page = 1; load();
+  },
+});
+
+// ---------------------------------------------------------------- 上传到 ai库
+function currentKindKey() {
+  const on = kindTags().find((t) => S.picked.has(t.id));
+  if (!on) return "seg";
+  const k = S.kinds.find((x) => x.tag_id === on.id);
+  return (k && k.key) ? k.key : "seg";
+}
+
+function openUpload() {
+  const wrap = document.createElement("div");
+  wrap.className = "modal-bg";
+  const catOpts = S.cats.map((c) => `<option value="${esc(c.id)}"
+    ${c.id === S.cat ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  // 只能落到有物理目录的两个小类型上；自己新加的 aikind 标签没有目录
+  const kindOpts = S.kinds.filter((k) => k.key).map((k) => `<option value="${esc(k.key)}"
+    ${k.key === currentKindKey() ? "selected" : ""}>${esc(k.name)}</option>`).join("");
+  wrap.innerHTML = `
+    <div class="modal" style="width:520px">
+      <div class="hd"><b style="font-size:14px">上传到 ai库</b>
+        <button class="x" title="关闭">×</button></div>
+      <div style="padding:16px">
+        <div class="fld">
+          <label>品类</label>
+          <select class="input" id="uCat">${catOpts || `<option value="">未分类</option>`}</select>
+        </div>
+        <div class="fld">
+          <label>小类型</label>
+          <select class="input" id="uKind">${kindOpts}</select>
+        </div>
+        <div class="fld">
+          <label>视频文件（可多选）</label>
+          <input class="input" id="uFile" type="file" accept="video/*" multiple>
+        </div>
+        <div class="faint" style="font-size:11.5px;line-height:1.75">
+          传进来就是能直接用的整片：不切、不改时间码，落在
+          <span class="mono">ai库/品类/小类型/</span> 下，工程里也能挑到。
+        </div>
+        <div class="faint" id="uMsg" style="font-size:11.5px;margin-top:10px"></div>
+      </div>
+      <div class="ft">
+        <span class="grow"></span>
+        <button class="btn" id="uCancel">取消</button>
+        <button class="btn primary" id="uGo">开始上传</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector(".x").onclick = () => wrap.remove();
+  wrap.querySelector("#uCancel").onclick = () => wrap.remove();
+  wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+
+  wrap.querySelector("#uGo").onclick = async () => {
+    const files = [...wrap.querySelector("#uFile").files];
+    if (!files.length) { wrap.querySelector("#uMsg").textContent = "先选视频文件"; return; }
+    const cat = wrap.querySelector("#uCat").value;
+    const sub = wrap.querySelector("#uKind").value || "seg";
+    const btn = wrap.querySelector("#uGo");
+    const msg = wrap.querySelector("#uMsg");
+    btn.disabled = true; btn.textContent = "上传中…";
+    msg.textContent = `正在上传 ${files.length} 个文件，别关页面…`;
+    const fd = new FormData();
+    fd.append("category_id", cat);
+    fd.append("sub", sub);
+    files.forEach((f) => fd.append("files", f));
+    try {
+      const r = await fetch("/api/ai-library/upload", { method: "POST", body: fd });
+      if (!r.ok) throw new Error((await r.json()).detail || "上传失败");
+      const res = await r.json();
+      const ok = (res.items || []).length;
+      const bad = res.bad || [];
+      toast(`已上传 ${ok} 条` + (bad.length ? `，${bad.length} 条没成（${bad[0].why}）` : ""),
+            bad.length > 0);
+      wrap.remove();
+      await Promise.all([refreshStats(), loadTags()]);
+      renderSide(); renderFilters(); S.page = 1; load();   // 新上传的排在最前
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "开始上传";
+      msg.textContent = "没传成：" + e.message;
+    }
+  };
+}
+
+$("#btnUpload").onclick = openUpload;
+
+// ---------------- 导入 / 导出（复用 portable-ui.js） ----------------
+$("#btnExport").onclick = () => {
+  if (S.sel.size) { exportSelected(); return; }
+  const cat = S.cat ? (S.cats.find((c) => c.id === S.cat) || {}).name : "";
+  Portable.exportBundle("ai-library", { category_id: S.cat || "" },
+    cat ? `只导「${cat}」这个品类的片子，标签和备注一起带上。`
+        : "整库打包：mp4 + 小类型 + 标签 + 备注。片子多的话要几分钟。");
+};
+
+// ---------------- 补封面 ----------------
+// 包只装 mp4，帧图到这边重抽（导入后会自动跑）。中途断了靠这个按钮接着补。
+let coverTimer = null;
+
+async function coverCount() {
+  try {
+    const p = new URLSearchParams({ lib: "ai", category: S.cat || "" });
+    return await (await fetch("/api/library/covers?" + p)).json();
+  } catch { return { missing: 0, running: 0 }; }
+}
+
+async function paintCoverBtn(stat) {
+  const b = $("#btnCovers");
+  const n = Number(stat.missing || 0);
+  b.hidden = n === 0;
+  b.textContent = n ? `补封面 (${n})` : "补封面";
+  b.disabled = Number(stat.running || 0) > 0;
+  b.title = stat.running
+    ? `后台正在抽帧，还剩 ${n} 条没出图`
+    : `还有 ${n} 条没有帧图。导入会自动补；中途断了就点这里接着补`;
+}
+
+async function syncCoverBtn() { await paintCoverBtn(await coverCount()); }
+
+function watchCovers(left = 240) {          // 4 秒一次，最多盯 16 分钟
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(async () => {
+    const st = await coverCount();
+    await paintCoverBtn(st);
+    if (!st.missing) { await load(); toast("封面补完了"); return; }
+    if (st.running && left > 0) watchCovers(left - 1);
+  }, 4000);
+}
+
+$("#btnCovers").onclick = async () => {
+  const b = $("#btnCovers");
+  b.disabled = true;
+  try {
+    const r = await (await fetch("/api/library/covers", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lib: "ai", category: S.cat || "" }),
+    })).json();
+    if (!r.queued) {
+      toast(r.running ? "已经在抽了，等它跑完就好" : "没有缺封面的片子");
+      b.disabled = !!r.running;
+      return;
+    }
+    toast(`已排队补 ${r.queued} 条封面，抽完自动刷新`);
+    watchCovers();
+  } catch (e) {
+    toast("启动失败：" + e.message, true);
+    b.disabled = false;
+  }
+};
+
+$("#btnImport").onclick = async () => {
+  try {
+    await Portable.importBundle("ai-library", () => location.reload());
+  } catch { /* 提示条已经说明原因 */ }
+};
+
+boot();
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

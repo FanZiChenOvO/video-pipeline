@@ -1,0 +1,1901 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>原片审阅 · 135 条</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14150f;color:#e8e6dd;
+ font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:9;background:#1b1c15;border-bottom:1px solid #33352a;
+ padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:600}
+.bar{flex:1;height:6px;background:#2a2c22;border-radius:3px;overflow:hidden;min-width:120px}
+.bar i{display:block;height:100%;width:0;background:#8ba86a;transition:width .2s}
+.cnt{font-variant-numeric:tabular-nums;color:#a9a698;font-size:13px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #3d4032;
+ background:#252720;color:#d9d6c8;padding:5px 11px}
+button:hover{background:#313428}
+button.on[data-v=keep]{background:#3f6b32;border-color:#568a45;color:#eaf5e0}
+button.on[data-v=drop]{background:#6b3232;border-color:#8a4545;color:#f5e0e0}
+button.on[data-v=part]{background:#6b5a32;border-color:#8a7545;color:#f5eedd}
+main{padding:8px 22px 80px}
+section{margin-top:22px}
+h2{font-size:14px;font-weight:600;color:#c9c6b6;margin:0 0 8px;
+ padding-bottom:6px;border-bottom:1px solid #2c2e24}
+h2 .n{color:#7d7b6e;font-weight:400;font-size:12px;margin-left:6px}
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{background:#191a14;border:1px solid #26281f;border-radius:8px;padding:10px 12px 12px}
+.row .hd{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.row .no{color:#6f6d60;font-variant-numeric:tabular-nums;min-width:24px;font-size:12px}
+.row b{font-weight:500;color:#ded9c8;font-size:13.5px}
+.row .meta{color:#8a887b;font-size:12px;white-space:nowrap}
+.row .sub{color:#6f6d60;font-size:12px}
+.row .sp{flex:1;min-width:20px}
+.row img{display:block;width:100%;height:auto;border-radius:5px;background:#0d0e0a}
+.row[data-v=drop]{opacity:.42}
+.row[data-v=drop] b{text-decoration:line-through}
+footer{position:fixed;bottom:0;left:0;right:0;background:#1b1c15;
+ border-top:1px solid #33352a;padding:10px 22px;display:flex;gap:14px;align-items:center}
+.tip{color:#8a887b;font-size:12px}
+</style></head><body>
+<header>
+  <h1>原片审阅</h1>
+  <span class="cnt" id="cnt"></span>
+  <div class="bar"><i id="prog"></i></div>
+  <button id="exp">导出我的判断</button>
+</header>
+<main>
+<section>
+  <h2>藕粉成品羹 <span class="n">29 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_ef29a304fe" data-name="藕粉_观众喝藕粉场_1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">107</span>
+        <b>藕粉_观众喝藕粉场_1.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ef29a304fe.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2c81b41442" data-name="藕粉_观众喝藕粉场_12月30日(1)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">108</span>
+        <b>藕粉_观众喝藕粉场_12月30日(1)-1.mp4</b>
+        <span class="meta">2.9s · 切 1 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2c81b41442.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_629669b1b0" data-name="藕粉_观众喝藕粉场_13410932593891098.mp4" data-clips="16">
+      <div class="hd">
+        <span class="no">109</span>
+        <b>藕粉_观众喝藕粉场_13410932593891098.mp4</b>
+        <span class="meta">26.5s · 切 16 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×16</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_629669b1b0.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_e56678e239" data-name="藕粉_观众喝藕粉场_13411446605461492.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">110</span>
+        <b>藕粉_观众喝藕粉场_13411446605461492.mp4</b>
+        <span class="meta">6.1s · 切 2 片 · 720x960</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_e56678e239.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a448c9ee8f" data-name="藕粉_观众喝藕粉场_13436157136278439.mp4" data-clips="14">
+      <div class="hd">
+        <span class="no">111</span>
+        <b>藕粉_观众喝藕粉场_13436157136278439.mp4</b>
+        <span class="meta">41.4s · 切 14 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×14</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a448c9ee8f.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_4115dc81cf" data-name="藕粉_观众喝藕粉场_13436157351999680.mp4" data-clips="10">
+      <div class="hd">
+        <span class="no">112</span>
+        <b>藕粉_观众喝藕粉场_13436157351999680.mp4</b>
+        <span class="meta">34.5s · 切 10 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×10</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_4115dc81cf.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_1037def817" data-name="藕粉_观众喝藕粉场_155e6bf1-85a5-4b84-bbc2-ee1d571e2405.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">113</span>
+        <b>藕粉_观众喝藕粉场_155e6bf1-85a5-4b84-bbc2-ee1d571e2405.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_1037def817.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_753066b2e1" data-name="藕粉_观众喝藕粉场_17.mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">114</span>
+        <b>藕粉_观众喝藕粉场_17.mp4</b>
+        <span class="meta">21.0s · 切 4 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_753066b2e1.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_aed3a45199" data-name="藕粉_观众喝藕粉场_1912c26f-c46a-4a7b-b7cb-5c1c24ed3e72.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">115</span>
+        <b>藕粉_观众喝藕粉场_1912c26f-c46a-4a7b-b7cb-5c1c24ed3e72.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_aed3a45199.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_b892f72848" data-name="藕粉_观众喝藕粉场_1月21日 (2)-副本(1)-1.mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">116</span>
+        <b>藕粉_观众喝藕粉场_1月21日 (2)-副本(1)-1.mp4</b>
+        <span class="meta">10.1s · 切 5 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_b892f72848.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_78364236be" data-name="藕粉_观众喝藕粉场_20260928142619_18d9681803414ee1b9ec.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">117</span>
+        <b>藕粉_观众喝藕粉场_20260928142619_18d9681803414ee1b9ec.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 704x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_78364236be.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_23aeb0f061" data-name="藕粉_观众喝藕粉场_20a80af7-5f40-4889-97b7-c4c0c384edb4.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">118</span>
+        <b>藕粉_观众喝藕粉场_20a80af7-5f40-4889-97b7-c4c0c384edb4.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_23aeb0f061.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_4d89dc4ee0" data-name="藕粉_观众喝藕粉场_21 (1).mp4" data-clips="11">
+      <div class="hd">
+        <span class="no">119</span>
+        <b>藕粉_观众喝藕粉场_21 (1).mp4</b>
+        <span class="meta">63.0s · 切 11 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×11</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_4d89dc4ee0.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_228609958d" data-name="藕粉_观众喝藕粉场_240713.mp4" data-clips="16">
+      <div class="hd">
+        <span class="no">120</span>
+        <b>藕粉_观众喝藕粉场_240713.mp4</b>
+        <span class="meta">26.7s · 切 16 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×16</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_228609958d.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2c6ef2d90f" data-name="藕粉_观众喝藕粉场_2aa5b692-1a11a54dc02.mp4" data-clips="11">
+      <div class="hd">
+        <span class="no">121</span>
+        <b>藕粉_观众喝藕粉场_2aa5b692-1a11a54dc02.mp4</b>
+        <span class="meta">22.2s · 切 11 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×11</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2c6ef2d90f.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_56a084462c" data-name="藕粉_观众喝藕粉场_2b0c8be9-1a11a9d4584.mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">122</span>
+        <b>藕粉_观众喝藕粉场_2b0c8be9-1a11a9d4584.mp4</b>
+        <span class="meta">15.4s · 切 4 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_56a084462c.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_3abd982a05" data-name="藕粉_观众喝藕粉场_2cde25aa-296e-426f-bf63-07bb53919f8a.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">123</span>
+        <b>藕粉_观众喝藕粉场_2cde25aa-296e-426f-bf63-07bb53919f8a.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_3abd982a05.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_7b1d377578" data-name="藕粉_观众喝藕粉场_3 (1).mp4" data-clips="17">
+      <div class="hd">
+        <span class="no">124</span>
+        <b>藕粉_观众喝藕粉场_3 (1).mp4</b>
+        <span class="meta">34.8s · 切 17 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×17</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_7b1d377578.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_848b05f862" data-name="藕粉_观众喝藕粉场_4 (1).mp4" data-clips="24">
+      <div class="hd">
+        <span class="no">125</span>
+        <b>藕粉_观众喝藕粉场_4 (1).mp4</b>
+        <span class="meta">50.4s · 切 24 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×24</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_848b05f862.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_1283244ec2" data-name="藕粉_观众喝藕粉场_4月14日(1)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">126</span>
+        <b>藕粉_观众喝藕粉场_4月14日(1)-1.mp4</b>
+        <span class="meta">4.6s · 切 1 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_1283244ec2.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a5c9afdba7" data-name="藕粉_观众喝藕粉场_5 (1).mp4" data-clips="17">
+      <div class="hd">
+        <span class="no">127</span>
+        <b>藕粉_观众喝藕粉场_5 (1).mp4</b>
+        <span class="meta">35.3s · 切 17 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×17</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a5c9afdba7.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a863ec4fd9" data-name="藕粉_观众喝藕粉场_6 (1).mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">128</span>
+        <b>藕粉_观众喝藕粉场_6 (1).mp4</b>
+        <span class="meta">22.6s · 切 6 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a863ec4fd9.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_20876b0bb1" data-name="藕粉_观众喝藕粉场_647316bf-1a11946a477.mp4" data-clips="17">
+      <div class="hd">
+        <span class="no">129</span>
+        <b>藕粉_观众喝藕粉场_647316bf-1a11946a477.mp4</b>
+        <span class="meta">38.6s · 切 17 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×17</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_20876b0bb1.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ffbc84d7c0" data-name="藕粉_观众喝藕粉场_8 (1).mp4" data-clips="8">
+      <div class="hd">
+        <span class="no">130</span>
+        <b>藕粉_观众喝藕粉场_8 (1).mp4</b>
+        <span class="meta">38.5s · 切 8 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×8</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ffbc84d7c0.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_49ccfafc5d" data-name="藕粉_观众喝藕粉场_AFC1DC4B-98FA-4126-AF57-88171C83DDB5_15.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">131</span>
+        <b>藕粉_观众喝藕粉场_AFC1DC4B-98FA-4126-AF57-88171C83DDB5_15.mp4</b>
+        <span class="meta">7.7s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_49ccfafc5d.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_f24fb3044a" data-name="藕粉_观众喝藕粉场_c39b9a56-630c-4784-ad50-51f67a1858cf.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">132</span>
+        <b>藕粉_观众喝藕粉场_c39b9a56-630c-4784-ad50-51f67a1858cf.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_f24fb3044a.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_aeaaa6419f" data-name="藕粉_观众喝藕粉场_db34dc4c-c1ae-4326-a1a3-7a2047a7161d.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">133</span>
+        <b>藕粉_观众喝藕粉场_db34dc4c-c1ae-4326-a1a3-7a2047a7161d.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_aeaaa6419f.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2a7cce7dd2" data-name="藕粉_观众喝藕粉场_f64c6abd-5bb7-4b6f-b511-ebb473064aa9.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">134</span>
+        <b>藕粉_观众喝藕粉场_f64c6abd-5bb7-4b6f-b511-ebb473064aa9.mp4</b>
+        <span class="meta">8.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">藕粉成品羹×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2a7cce7dd2.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_df3d08bddb" data-name="藕粉_观众喝藕粉场_最早那个模板可做(4)-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">135</span>
+        <b>藕粉_观众喝藕粉场_最早那个模板可做(4)-1.mp4</b>
+        <span class="meta">5.2s · 切 2 片 · 1080x1920</span>
+        <span class="sub">藕粉成品羹×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_df3d08bddb.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>藕粉冲调 <span class="n">28 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_65df4766d3" data-name="藕粉_藕粉冲泡好成_11.mp4" data-clips="7">
+      <div class="hd">
+        <span class="no">59</span>
+        <b>藕粉_藕粉冲泡好成_11.mp4</b>
+        <span class="meta">21.1s · 切 7 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×7</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_65df4766d3.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_0703ec1d5e" data-name="藕粉_藕粉冲泡好成_11月7日(1)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">60</span>
+        <b>藕粉_藕粉冲泡好成_11月7日(1)-1.mp4</b>
+        <span class="meta">2.4s · 切 1 片 · 1080x1964</span>
+        <span class="sub">藕粉冲调×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_0703ec1d5e.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_34467cdb06" data-name="藕粉_藕粉冲泡好成_11月7日-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">61</span>
+        <b>藕粉_藕粉冲泡好成_11月7日-1.mp4</b>
+        <span class="meta">5.7s · 切 1 片 · 1080x1964</span>
+        <span class="sub">藕粉冲调×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_34467cdb06.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_529db66300" data-name="藕粉_藕粉冲泡好成_12月30日(2)-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">62</span>
+        <b>藕粉_藕粉冲泡好成_12月30日(2)-1.mp4</b>
+        <span class="meta">5.9s · 切 2 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_529db66300.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_0df7f77ace" data-name="藕粉_藕粉冲泡好成_13410932593891098.mp4" data-clips="16">
+      <div class="hd">
+        <span class="no">63</span>
+        <b>藕粉_藕粉冲泡好成_13410932593891098.mp4</b>
+        <span class="meta">26.5s · 切 16 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×16</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_0df7f77ace.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_503da9e3db" data-name="藕粉_藕粉冲泡好成_13410948742527519.mp4" data-clips="8">
+      <div class="hd">
+        <span class="no">64</span>
+        <b>藕粉_藕粉冲泡好成_13410948742527519.mp4</b>
+        <span class="meta">35.6s · 切 8 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×8</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_503da9e3db.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a713e0b6b3" data-name="藕粉_藕粉冲泡好成_15.mp4" data-clips="9">
+      <div class="hd">
+        <span class="no">65</span>
+        <b>藕粉_藕粉冲泡好成_15.mp4</b>
+        <span class="meta">19.8s · 切 9 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×9</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a713e0b6b3.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ff1147b8f9" data-name="藕粉_藕粉冲泡好成_20 (1).mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">66</span>
+        <b>藕粉_藕粉冲泡好成_20 (1).mp4</b>
+        <span class="meta">21.2s · 切 5 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ff1147b8f9.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_950fd9979f" data-name="藕粉_藕粉冲泡好成_22 (1).mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">67</span>
+        <b>藕粉_藕粉冲泡好成_22 (1).mp4</b>
+        <span class="meta">23.6s · 切 6 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_950fd9979f.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_804f7bada5" data-name="藕粉_藕粉冲泡好成_23 (1).mp4" data-clips="7">
+      <div class="hd">
+        <span class="no">68</span>
+        <b>藕粉_藕粉冲泡好成_23 (1).mp4</b>
+        <span class="meta">19.5s · 切 7 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×7</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_804f7bada5.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2085a15aee" data-name="藕粉_藕粉冲泡好成_24 (1).mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">69</span>
+        <b>藕粉_藕粉冲泡好成_24 (1).mp4</b>
+        <span class="meta">20.6s · 切 5 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2085a15aee.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_971b8920c6" data-name="藕粉_藕粉冲泡好成_25 (1).mp4" data-clips="7">
+      <div class="hd">
+        <span class="no">70</span>
+        <b>藕粉_藕粉冲泡好成_25 (1).mp4</b>
+        <span class="meta">23.1s · 切 7 片 · 576x1024</span>
+        <span class="sub">藕粉冲调×7</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_971b8920c6.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ec93644424" data-name="藕粉_藕粉冲泡好成_25.mp4" data-clips="11">
+      <div class="hd">
+        <span class="no">71</span>
+        <b>藕粉_藕粉冲泡好成_25.mp4</b>
+        <span class="meta">28.2s · 切 11 片 · 576x1024</span>
+        <span class="sub">藕粉冲调×11</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ec93644424.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_4392ce1335" data-name="藕粉_藕粉冲泡好成_26 (1).mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">72</span>
+        <b>藕粉_藕粉冲泡好成_26 (1).mp4</b>
+        <span class="meta">22.4s · 切 4 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_4392ce1335.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_e540c07911" data-name="藕粉_藕粉冲泡好成_26.mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">73</span>
+        <b>藕粉_藕粉冲泡好成_26.mp4</b>
+        <span class="meta">14.7s · 切 6 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_e540c07911.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_096841febc" data-name="藕粉_藕粉冲泡好成_3 (1).mp4" data-clips="17">
+      <div class="hd">
+        <span class="no">74</span>
+        <b>藕粉_藕粉冲泡好成_3 (1).mp4</b>
+        <span class="meta">34.8s · 切 17 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×17</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_096841febc.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_b86d49f645" data-name="藕粉_藕粉冲泡好成_3月31日(1)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">75</span>
+        <b>藕粉_藕粉冲泡好成_3月31日(1)-1.mp4</b>
+        <span class="meta">2.3s · 切 1 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_b86d49f645.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_9559564d07" data-name="藕粉_藕粉冲泡好成_4 (1).mp4" data-clips="24">
+      <div class="hd">
+        <span class="no">76</span>
+        <b>藕粉_藕粉冲泡好成_4 (1).mp4</b>
+        <span class="meta">50.4s · 切 24 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×24</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_9559564d07.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a6785467e9" data-name="藕粉_藕粉冲泡好成_4月14日-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">77</span>
+        <b>藕粉_藕粉冲泡好成_4月14日-1.mp4</b>
+        <span class="meta">7.3s · 切 2 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a6785467e9.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_914085e765" data-name="藕粉_藕粉冲泡好成_5 (1).mp4" data-clips="17">
+      <div class="hd">
+        <span class="no">78</span>
+        <b>藕粉_藕粉冲泡好成_5 (1).mp4</b>
+        <span class="meta">35.3s · 切 17 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×17</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_914085e765.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_0bc9a54d7d" data-name="藕粉_藕粉冲泡好成_6 (1).mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">79</span>
+        <b>藕粉_藕粉冲泡好成_6 (1).mp4</b>
+        <span class="meta">22.6s · 切 6 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_0bc9a54d7d.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a91dd84c85" data-name="藕粉_藕粉冲泡好成_9874-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">80</span>
+        <b>藕粉_藕粉冲泡好成_9874-1.mp4</b>
+        <span class="meta">4.6s · 切 1 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a91dd84c85.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_e30ea3a45a" data-name="藕粉_藕粉冲泡好成_F14E1170-0495-456b-9E96-A976AE550C80_4.mp4" data-clips="7">
+      <div class="hd">
+        <span class="no">81</span>
+        <b>藕粉_藕粉冲泡好成_F14E1170-0495-456b-9E96-A976AE550C80_4.mp4</b>
+        <span class="meta">17.3s · 切 7 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×7</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_e30ea3a45a.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ca9f0b511e" data-name="藕粉_藕粉冲泡好成_微信视频2026-03-27_154235_935.mp4" data-clips="7">
+      <div class="hd">
+        <span class="no">82</span>
+        <b>藕粉_藕粉冲泡好成_微信视频2026-03-27_154235_935.mp4</b>
+        <span class="meta">16.9s · 切 7 片 · 720x1280</span>
+        <span class="sub">藕粉冲调×7</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ca9f0b511e.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_417e6fd3f9" data-name="藕粉_藕粉冲泡好成_最早那个模板可做(1)-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">83</span>
+        <b>藕粉_藕粉冲泡好成_最早那个模板可做(1)-1.mp4</b>
+        <span class="meta">3.3s · 切 2 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_417e6fd3f9.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_73911a6ea5" data-name="藕粉_藕粉冲泡好成_最早那个模板可做(2)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">84</span>
+        <b>藕粉_藕粉冲泡好成_最早那个模板可做(2)-1.mp4</b>
+        <span class="meta">2.6s · 切 1 片 · 1080x1920</span>
+        <span class="sub">藕粉冲调×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_73911a6ea5.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_3c6ca25668" data-name="藕粉_藕粉冲泡好成_蒸藕粉-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">85</span>
+        <b>藕粉_藕粉冲泡好成_蒸藕粉-1.mp4</b>
+        <span class="meta">3.4s · 切 1 片 · 1080x1906</span>
+        <span class="sub">藕粉冲调×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_3c6ca25668.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_bf6aa945b2" data-name="藕粉_藕粉冲泡好成_蒸藕粉.mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">86</span>
+        <b>藕粉_藕粉冲泡好成_蒸藕粉.mp4</b>
+        <span class="meta">20.9s · 切 6 片 · 576x1024</span>
+        <span class="sub">藕粉冲调×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_bf6aa945b2.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>工厂车间 <span class="n">17 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_56e974d6ea" data-name="藕粉_藕粉加工场景_1 (1).mp4" data-clips="13">
+      <div class="hd">
+        <span class="no">87</span>
+        <b>藕粉_藕粉加工场景_1 (1).mp4</b>
+        <span class="meta">38.7s · 切 13 片 · 1080x1920</span>
+        <span class="sub">工厂车间×13</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_56e974d6ea.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_db81863057" data-name="藕粉_藕粉加工场景_10月11日 (1)-1.mp4" data-clips="46">
+      <div class="hd">
+        <span class="no">88</span>
+        <b>藕粉_藕粉加工场景_10月11日 (1)-1.mp4</b>
+        <span class="meta">125.9s · 切 46 片 · 1080x1920</span>
+        <span class="sub">工厂车间×46</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_db81863057.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_504f2ac4af" data-name="藕粉_藕粉加工场景_10月11日 (1)-2.mp4" data-clips="28">
+      <div class="hd">
+        <span class="no">89</span>
+        <b>藕粉_藕粉加工场景_10月11日 (1)-2.mp4</b>
+        <span class="meta">75.4s · 切 28 片 · 1080x1920</span>
+        <span class="sub">工厂车间×28</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_504f2ac4af.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_4cb9ac5f95" data-name="藕粉_藕粉加工场景_11月13日-副本(1)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">90</span>
+        <b>藕粉_藕粉加工场景_11月13日-副本(1)-1.mp4</b>
+        <span class="meta">3.3s · 切 1 片 · 1080x1964</span>
+        <span class="sub">工厂车间×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_4cb9ac5f95.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a83c8a082a" data-name="藕粉_藕粉加工场景_11月13日-副本(2)-1.mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">91</span>
+        <b>藕粉_藕粉加工场景_11月13日-副本(2)-1.mp4</b>
+        <span class="meta">9.5s · 切 4 片 · 1080x1964</span>
+        <span class="sub">工厂车间×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a83c8a082a.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_753f85e3b0" data-name="藕粉_藕粉加工场景_13410947986783704.mp4" data-clips="81">
+      <div class="hd">
+        <span class="no">92</span>
+        <b>藕粉_藕粉加工场景_13410947986783704.mp4</b>
+        <span class="meta">243.7s · 切 81 片 · 1080x1920</span>
+        <span class="sub">工厂车间×81</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_753f85e3b0.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_c00db00fba" data-name="藕粉_藕粉加工场景_13411447688919383.mp4" data-clips="50">
+      <div class="hd">
+        <span class="no">93</span>
+        <b>藕粉_藕粉加工场景_13411447688919383.mp4</b>
+        <span class="meta">119.0s · 切 50 片 · 1080x1920</span>
+        <span class="sub">工厂车间×50</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_c00db00fba.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_614df227fd" data-name="藕粉_藕粉加工场景_2 (1).mp4" data-clips="11">
+      <div class="hd">
+        <span class="no">94</span>
+        <b>藕粉_藕粉加工场景_2 (1).mp4</b>
+        <span class="meta">32.8s · 切 11 片 · 1080x1920</span>
+        <span class="sub">工厂车间×11</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_614df227fd.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_fc374e2985" data-name="藕粉_藕粉加工场景_20 (1).mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">95</span>
+        <b>藕粉_藕粉加工场景_20 (1).mp4</b>
+        <span class="meta">21.2s · 切 5 片 · 720x1280</span>
+        <span class="sub">工厂车间×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_fc374e2985.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_aa5a059c52" data-name="藕粉_藕粉加工场景_2月10日.mp4" data-clips="46">
+      <div class="hd">
+        <span class="no">97</span>
+        <b>藕粉_藕粉加工场景_2月10日.mp4</b>
+        <span class="meta">156.5s · 切 46 片 · 1080x1920</span>
+        <span class="sub">工厂车间×46</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_aa5a059c52.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ba2199e092" data-name="藕粉_藕粉加工场景_4月25日 (2)(2) (1).mp4" data-clips="22">
+      <div class="hd">
+        <span class="no">98</span>
+        <b>藕粉_藕粉加工场景_4月25日 (2)(2) (1).mp4</b>
+        <span class="meta">56.0s · 切 22 片 · 1080x1920</span>
+        <span class="sub">工厂车间×22</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ba2199e092.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_cedf5ef859" data-name="藕粉_藕粉加工场景_4月9日(1).mp4" data-clips="66">
+      <div class="hd">
+        <span class="no">99</span>
+        <b>藕粉_藕粉加工场景_4月9日(1).mp4</b>
+        <span class="meta">176.5s · 切 66 片 · 1080x1916</span>
+        <span class="sub">工厂车间×66</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_cedf5ef859.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_146a20bcc3" data-name="藕粉_藕粉加工场景_4月9日.mp4" data-clips="21">
+      <div class="hd">
+        <span class="no">100</span>
+        <b>藕粉_藕粉加工场景_4月9日.mp4</b>
+        <span class="meta">50.0s · 切 21 片 · 1080x1916</span>
+        <span class="sub">工厂车间×21</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_146a20bcc3.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_8cef119e40" data-name="藕粉_藕粉加工场景_7 (1).mp4" data-clips="18">
+      <div class="hd">
+        <span class="no">101</span>
+        <b>藕粉_藕粉加工场景_7 (1).mp4</b>
+        <span class="meta">54.4s · 切 18 片 · 720x1280</span>
+        <span class="sub">工厂车间×18</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_8cef119e40.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_fa1e97b688" data-name="藕粉_藕粉加工场景_微信视频2026-03-27_154214_431.mp4" data-clips="10">
+      <div class="hd">
+        <span class="no">102</span>
+        <b>藕粉_藕粉加工场景_微信视频2026-03-27_154214_431.mp4</b>
+        <span class="meta">30.8s · 切 10 片 · 720x1600</span>
+        <span class="sub">工厂车间×10</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_fa1e97b688.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_3bac4d9fcc" data-name="藕粉_藕粉加工场景_擦浆.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">103</span>
+        <b>藕粉_藕粉加工场景_擦浆.mp4</b>
+        <span class="meta">4.0s · 切 1 片 · 1080x1920</span>
+        <span class="sub">工厂车间×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_3bac4d9fcc.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ed33eac0ba" data-name="藕粉_藕粉加工场景_藕粉 0106 (2).mp4" data-clips="29">
+      <div class="hd">
+        <span class="no">104</span>
+        <b>藕粉_藕粉加工场景_藕粉 0106 (2).mp4</b>
+        <span class="meta">76.7s · 切 29 片 · 1080x1920</span>
+        <span class="sub">工厂车间×29</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ed33eac0ba.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>假藕粉添加剂 <span class="n">16 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_962cca04e1" data-name="藕粉_假藕粉添加剂_10 (1).mp4" data-clips="13">
+      <div class="hd">
+        <span class="no">13</span>
+        <b>藕粉_假藕粉添加剂_10 (1).mp4</b>
+        <span class="meta">59.1s · 切 13 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×13</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_962cca04e1.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_d0b90b3167" data-name="藕粉_假藕粉添加剂_10.mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">14</span>
+        <b>藕粉_假藕粉添加剂_10.mp4</b>
+        <span class="meta">12.5s · 切 5 片 · 1080x1440</span>
+        <span class="sub">假藕粉添加剂×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_d0b90b3167.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_84cf57e520" data-name="藕粉_假藕粉添加剂_11 (1).mp4" data-clips="14">
+      <div class="hd">
+        <span class="no">15</span>
+        <b>藕粉_假藕粉添加剂_11 (1).mp4</b>
+        <span class="meta">75.1s · 切 14 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×14</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_84cf57e520.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_58e846ab17" data-name="藕粉_假藕粉添加剂_13436866634575849.mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">16</span>
+        <b>藕粉_假藕粉添加剂_13436866634575849.mp4</b>
+        <span class="meta">29.7s · 切 5 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_58e846ab17.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_5b66fab2e6" data-name="藕粉_假藕粉添加剂_1月21日 (2)-副本(3)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">17</span>
+        <b>藕粉_假藕粉添加剂_1月21日 (2)-副本(3)-1.mp4</b>
+        <span class="meta">4.6s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_5b66fab2e6.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_30cb5dd3a0" data-name="藕粉_假藕粉添加剂_1月21日 (2)-副本(4)-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">18</span>
+        <b>藕粉_假藕粉添加剂_1月21日 (2)-副本(4)-1.mp4</b>
+        <span class="meta">4.6s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_30cb5dd3a0.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_de48b284ed" data-name="藕粉_假藕粉添加剂_4月14日-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">19</span>
+        <b>藕粉_假藕粉添加剂_4月14日-1.mp4</b>
+        <span class="meta">4.7s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_de48b284ed.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_0f79caf83e" data-name="藕粉_假藕粉添加剂_50971323-19bf8404787.mp4" data-clips="13">
+      <div class="hd">
+        <span class="no">20</span>
+        <b>藕粉_假藕粉添加剂_50971323-19bf8404787.mp4</b>
+        <span class="meta">41.8s · 切 13 片 · 720x1280</span>
+        <span class="sub">假藕粉添加剂×13</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_0f79caf83e.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_aa47eb0258" data-name="藕粉_假藕粉添加剂_9 (1).mp4" data-clips="19">
+      <div class="hd">
+        <span class="no">21</span>
+        <b>藕粉_假藕粉添加剂_9 (1).mp4</b>
+        <span class="meta">76.0s · 切 19 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×19</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_aa47eb0258.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_d557ad3651" data-name="藕粉_假藕粉添加剂_9.mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">22</span>
+        <b>藕粉_假藕粉添加剂_9.mp4</b>
+        <span class="meta">14.7s · 切 4 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_d557ad3651.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a93c42de28" data-name="藕粉_假藕粉添加剂_假藕粉配料表.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">23</span>
+        <b>藕粉_假藕粉添加剂_假藕粉配料表.mp4</b>
+        <span class="meta">3.0s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a93c42de28.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_6d74928fc2" data-name="藕粉_假藕粉添加剂_微信视频2026-03-18_163215_069.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">24</span>
+        <b>藕粉_假藕粉添加剂_微信视频2026-03-18_163215_069.mp4</b>
+        <span class="meta">6.3s · 切 2 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_6d74928fc2.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_d25e3d1ba5" data-name="藕粉_假藕粉添加剂_最早那个模板可做(3)-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">25</span>
+        <b>藕粉_假藕粉添加剂_最早那个模板可做(3)-1.mp4</b>
+        <span class="meta">8.2s · 切 2 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_d25e3d1ba5.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_aeea7ec948" data-name="藕粉_假藕粉添加剂_最早那个模板可做-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">26</span>
+        <b>藕粉_假藕粉添加剂_最早那个模板可做-1.mp4</b>
+        <span class="meta">2.6s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_aeea7ec948.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a4fbf56fc9" data-name="藕粉_假藕粉添加剂_稀稀拉拉.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">27</span>
+        <b>藕粉_假藕粉添加剂_稀稀拉拉.mp4</b>
+        <span class="meta">5.1s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a4fbf56fc9.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_b8c33139b0" data-name="藕粉_假藕粉添加剂_粉.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">28</span>
+        <b>藕粉_假藕粉添加剂_粉.mp4</b>
+        <span class="meta">1.7s · 切 1 片 · 1080x1920</span>
+        <span class="sub">假藕粉添加剂×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_b8c33139b0.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>藕田 <span class="n">12 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_184726237d" data-name="藕粉_挖藕、藕塘场_11月13日-副本-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">35</span>
+        <b>藕粉_挖藕、藕塘场_11月13日-副本-1.mp4</b>
+        <span class="meta">3.4s · 切 1 片 · 1080x1964</span>
+        <span class="sub">藕田×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_184726237d.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_302a6ac978" data-name="藕粉_挖藕、藕塘场_16 (1).mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">36</span>
+        <b>藕粉_挖藕、藕塘场_16 (1).mp4</b>
+        <span class="meta">22.7s · 切 4 片 · 1080x1920</span>
+        <span class="sub">藕田×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_302a6ac978.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2cad3bba89" data-name="藕粉_挖藕、藕塘场_16.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">37</span>
+        <b>藕粉_挖藕、藕塘场_16.mp4</b>
+        <span class="meta">8.8s · 切 2 片 · 576x1024</span>
+        <span class="sub">藕田×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2cad3bba89.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_a38f7eeac1" data-name="藕粉_挖藕、藕塘场_17 (1).mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">38</span>
+        <b>藕粉_挖藕、藕塘场_17 (1).mp4</b>
+        <span class="meta">13.4s · 切 4 片 · 1080x1920</span>
+        <span class="sub">藕田×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_a38f7eeac1.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_4f4d3379c1" data-name="藕粉_挖藕、藕塘场_18 (1).mp4" data-clips="28">
+      <div class="hd">
+        <span class="no">39</span>
+        <b>藕粉_挖藕、藕塘场_18 (1).mp4</b>
+        <span class="meta">70.5s · 切 28 片 · 1080x1920</span>
+        <span class="sub">藕田×28</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_4f4d3379c1.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2ee9697c83" data-name="藕粉_挖藕、藕塘场_19.mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">40</span>
+        <b>藕粉_挖藕、藕塘场_19.mp4</b>
+        <span class="meta">20.3s · 切 5 片 · 1080x1920</span>
+        <span class="sub">藕田×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2ee9697c83.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_9d4cc415ec" data-name="藕粉_挖藕、藕塘场_1月21日 (2)-副本(2)-1.mp4" data-clips="3">
+      <div class="hd">
+        <span class="no">41</span>
+        <b>藕粉_挖藕、藕塘场_1月21日 (2)-副本(2)-1.mp4</b>
+        <span class="meta">8.5s · 切 3 片 · 1080x1920</span>
+        <span class="sub">藕田×3</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_9d4cc415ec.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_763d519a72" data-name="藕粉_挖藕、藕塘场_20.mp4" data-clips="4">
+      <div class="hd">
+        <span class="no">42</span>
+        <b>藕粉_挖藕、藕塘场_20.mp4</b>
+        <span class="meta">22.9s · 切 4 片 · 1080x1920</span>
+        <span class="sub">藕田×4</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_763d519a72.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_92303799f4" data-name="藕粉_挖藕、藕塘场_21.mp4" data-clips="3">
+      <div class="hd">
+        <span class="no">43</span>
+        <b>藕粉_挖藕、藕塘场_21.mp4</b>
+        <span class="meta">14.2s · 切 3 片 · 1080x1920</span>
+        <span class="sub">藕田×3</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_92303799f4.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_0f02efcc99" data-name="藕粉_挖藕、藕塘场_22.mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">44</span>
+        <b>藕粉_挖藕、藕塘场_22.mp4</b>
+        <span class="meta">24.5s · 切 6 片 · 720x1280</span>
+        <span class="sub">藕田×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_0f02efcc99.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_51ef234381" data-name="藕粉_挖藕、藕塘场_23.mp4" data-clips="8">
+      <div class="hd">
+        <span class="no">45</span>
+        <b>藕粉_挖藕、藕塘场_23.mp4</b>
+        <span class="meta">40.9s · 切 8 片 · 1080x1922</span>
+        <span class="sub">藕田×8</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_51ef234381.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_fa7b39f6fa" data-name="藕粉_挖藕、藕塘场_最早那个模板可做(5)-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">46</span>
+        <b>藕粉_挖藕、藕塘场_最早那个模板可做(5)-1.mp4</b>
+        <span class="meta">4.6s · 切 2 片 · 1080x1920</span>
+        <span class="sub">藕田×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_fa7b39f6fa.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>皮肤干燥 <span class="n">10 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_ba94c2e69d" data-name="藕粉_脸上干干巴巴_12月30日-1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">47</span>
+        <b>藕粉_脸上干干巴巴_12月30日-1.mp4</b>
+        <span class="meta">2.9s · 切 2 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ba94c2e69d.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_c406a4324b" data-name="藕粉_脸上干干巴巴_13 (1).mp4" data-clips="10">
+      <div class="hd">
+        <span class="no">48</span>
+        <b>藕粉_脸上干干巴巴_13 (1).mp4</b>
+        <span class="meta">48.6s · 切 10 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×10</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_c406a4324b.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_b3e9ba2919" data-name="藕粉_脸上干干巴巴_13.mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">49</span>
+        <b>藕粉_脸上干干巴巴_13.mp4</b>
+        <span class="meta">31.2s · 切 6 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_b3e9ba2919.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ddf42b4202" data-name="藕粉_脸上干干巴巴_13411538525563385.mp4" data-clips="3">
+      <div class="hd">
+        <span class="no">50</span>
+        <b>藕粉_脸上干干巴巴_13411538525563385.mp4</b>
+        <span class="meta">13.6s · 切 3 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×3</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ddf42b4202.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_6822093c34" data-name="藕粉_脸上干干巴巴_13426929063743734.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">51</span>
+        <b>藕粉_脸上干干巴巴_13426929063743734.mp4</b>
+        <span class="meta">8.6s · 切 2 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_6822093c34.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_31ee91eb07" data-name="藕粉_脸上干干巴巴_14 (1).mp4" data-clips="8">
+      <div class="hd">
+        <span class="no">52</span>
+        <b>藕粉_脸上干干巴巴_14 (1).mp4</b>
+        <span class="meta">45.0s · 切 8 片 · 720x1280</span>
+        <span class="sub">皮肤干燥×8</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_31ee91eb07.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_7080a9d40e" data-name="藕粉_脸上干干巴巴_14.mp4" data-clips="14">
+      <div class="hd">
+        <span class="no">53</span>
+        <b>藕粉_脸上干干巴巴_14.mp4</b>
+        <span class="meta">34.2s · 切 14 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×14</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_7080a9d40e.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_e7c9383b86" data-name="藕粉_脸上干干巴巴_15 (1).mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">54</span>
+        <b>藕粉_脸上干干巴巴_15 (1).mp4</b>
+        <span class="meta">24.0s · 切 5 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_e7c9383b86.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_f31e8e9e8f" data-name="藕粉_脸上干干巴巴_15.mp4" data-clips="3">
+      <div class="hd">
+        <span class="no">55</span>
+        <b>藕粉_脸上干干巴巴_15.mp4</b>
+        <span class="meta">12.3s · 切 3 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×3</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_f31e8e9e8f.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_8fda4a33b1" data-name="藕粉_脸上干干巴巴_1月21日 (2)-副本-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">56</span>
+        <b>藕粉_脸上干干巴巴_1月21日 (2)-副本-1.mp4</b>
+        <span class="meta">2.3s · 切 1 片 · 1080x1920</span>
+        <span class="sub">皮肤干燥×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_8fda4a33b1.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>失眠场景 <span class="n">6 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_57803fe93e" data-name="藕粉_失眠_1.mp4" data-clips="12">
+      <div class="hd">
+        <span class="no">29</span>
+        <b>藕粉_失眠_1.mp4</b>
+        <span class="meta">59.0s · 切 12 片 · 576x1024</span>
+        <span class="sub">失眠场景×12</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_57803fe93e.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_0f8791f781" data-name="藕粉_失眠_13418898774667947 (1).mp4" data-clips="19">
+      <div class="hd">
+        <span class="no">30</span>
+        <b>藕粉_失眠_13418898774667947 (1).mp4</b>
+        <span class="meta">81.1s · 切 19 片 · 720x1280</span>
+        <span class="sub">失眠场景×19</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_0f8791f781.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_3480c4f70a" data-name="藕粉_失眠_13418898774667947.mp4" data-clips="19">
+      <div class="hd">
+        <span class="no">31</span>
+        <b>藕粉_失眠_13418898774667947.mp4</b>
+        <span class="meta">81.1s · 切 19 片 · 720x1280</span>
+        <span class="sub">失眠场景×19</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_3480c4f70a.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_b22a514026" data-name="藕粉_失眠_19 (1).mp4" data-clips="12">
+      <div class="hd">
+        <span class="no">32</span>
+        <b>藕粉_失眠_19 (1).mp4</b>
+        <span class="meta">48.8s · 切 12 片 · 1080x1920</span>
+        <span class="sub">失眠场景×12</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_b22a514026.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_710da750ab" data-name="藕粉_失眠_19.mp4" data-clips="19">
+      <div class="hd">
+        <span class="no">33</span>
+        <b>藕粉_失眠_19.mp4</b>
+        <span class="meta">65.9s · 切 19 片 · 1080x1920</span>
+        <span class="sub">失眠场景×19</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_710da750ab.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_6310820dd6" data-name="藕粉_失眠_6057b893-1a0cc0b8775.mp4" data-clips="12">
+      <div class="hd">
+        <span class="no">34</span>
+        <b>藕粉_失眠_6057b893-1a0cc0b8775.mp4</b>
+        <span class="meta">43.0s · 切 12 片 · 1080x1920</span>
+        <span class="sub">失眠场景×12</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_6310820dd6.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>其他素材 <span class="n">5 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_ff0a48dc1e" data-name="藕粉_qita_不少姐妹说市面上的藕粉味道不对，今天我就来分享一下，手工藕粉怎么磨出来既细又香。.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">2</span>
+        <b>藕粉_qita_不少姐妹说市面上的藕粉味道不对，今天我就来分享一下，手工藕粉怎么磨出来既细又香。.mp4</b>
+        <span class="meta">396.7s · 切 1 片 · 720x1280</span>
+        <span class="sub">其他素材×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ff0a48dc1e.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_f90e406a54" data-name="藕粉_qita_在每一片无人问津的土地上，俯身耕耘；在每一个不曾开花的日子里，深埋期许。慢慢沉淀.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">3</span>
+        <b>藕粉_qita_在每一片无人问津的土地上，俯身耕耘；在每一个不曾开花的日子里，深埋期许。慢慢沉淀.mp4</b>
+        <span class="meta">297.7s · 切 1 片 · 1080x1920</span>
+        <span class="sub">其他素材×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_f90e406a54.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_d8cad2fab8" data-name="藕粉_qita_手工制作藕粉，清香甘甜#乡村美食 #我的乡村生活 #藕粉_xWT111_720x.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">4</span>
+        <b>藕粉_qita_手工制作藕粉，清香甘甜#乡村美食 #我的乡村生活 #藕粉_xWT111_720x.mp4</b>
+        <span class="meta">150.5s · 切 1 片 · 720x1280</span>
+        <span class="sub">其他素材×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_d8cad2fab8.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2f0aee9d29" data-name="藕粉_qita_承包了一片荷塘，我要下塘挖藕自制纯正藕粉！耗时数天终于成功了，和好朋友们一起分享.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">5</span>
+        <b>藕粉_qita_承包了一片荷塘，我要下塘挖藕自制纯正藕粉！耗时数天终于成功了，和好朋友们一起分享.mp4</b>
+        <span class="meta">125.6s · 切 1 片 · 608x1080</span>
+        <span class="sub">其他素材×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2f0aee9d29.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_ca50444b57" data-name="藕粉_qita_泥土里开出的花，温润整个春秋和冬夏。看日落潮涨，与时光欣然对望。_xWT111_.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">6</span>
+        <b>藕粉_qita_泥土里开出的花，温润整个春秋和冬夏。看日落潮涨，与时光欣然对望。_xWT111_.mp4</b>
+        <span class="meta">380.6s · 切 1 片 · 720x1280</span>
+        <span class="sub">其他素材×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_ca50444b57.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>桌面空镜 <span class="n">4 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_62c62eba44" data-name="藕粉_产品空镜_aff820c389e091408aeb30879f668ed5.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">9</span>
+        <b>藕粉_产品空镜_aff820c389e091408aeb30879f668ed5.mp4</b>
+        <span class="meta">4.8s · 切 1 片 · 720x1280</span>
+        <span class="sub">桌面空镜×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_62c62eba44.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_981656ad47" data-name="藕粉_产品空镜_grok-imagine-video-1.5-preview-1 (2).mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">10</span>
+        <b>藕粉_产品空镜_grok-imagine-video-1.5-preview-1 (2).mp4</b>
+        <span class="meta">6.0s · 切 2 片 · 720x1280</span>
+        <span class="sub">桌面空镜×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_981656ad47.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_992ec84abf" data-name="藕粉_产品空镜_分量.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">11</span>
+        <b>藕粉_产品空镜_分量.mp4</b>
+        <span class="meta">3.8s · 切 2 片 · 720x1280</span>
+        <span class="sub">桌面空镜×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_992ec84abf.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_d9aad88e78" data-name="藕粉_产品空镜_配料表.mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">12</span>
+        <b>藕粉_产品空镜_配料表.mp4</b>
+        <span class="meta">24.6s · 切 5 片 · 720x1280</span>
+        <span class="sub">桌面空镜×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_d9aad88e78.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>（无标签） <span class="n">2 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_e0b50edd62" data-name="1" data-clips="0">
+      <div class="hd">
+        <span class="no">1</span>
+        <b>1</b>
+        <span class="meta">8.0s · 切 0 片 · 720x1280</span>
+        <span class="sub"></span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_e0b50edd62.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_232b517f82" data-name="藕粉_藕粉加工场景_226cad87-19bf7f1d350.mp4" data-clips="0">
+      <div class="hd">
+        <span class="no">96</span>
+        <b>藕粉_藕粉加工场景_226cad87-19bf7f1d350.mp4</b>
+        <span class="meta">5.5s · 切 0 片 · 1080x1920</span>
+        <span class="sub"></span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_232b517f82.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>原料藕 <span class="n">2 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_43c514b16f" data-name="藕粉_九孔藕_1.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">7</span>
+        <b>藕粉_九孔藕_1.mp4</b>
+        <span class="meta">5.1s · 切 2 片 · 1080x1920</span>
+        <span class="sub">原料藕×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_43c514b16f.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_1332c14bea" data-name="藕粉_九孔藕_九孔.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">8</span>
+        <b>藕粉_九孔藕_九孔.mp4</b>
+        <span class="meta">1.7s · 切 1 片 · 1080x1920</span>
+        <span class="sub">原料藕×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_1332c14bea.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>冲泡错误 <span class="n">2 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_d067402d99" data-name="藕粉_藕粉冲泡 错_发现更多精彩视频 - 抖音搜索 (3).mp4" data-clips="6">
+      <div class="hd">
+        <span class="no">57</span>
+        <b>藕粉_藕粉冲泡 错_发现更多精彩视频 - 抖音搜索 (3).mp4</b>
+        <span class="meta">31.6s · 切 6 片 · 720x1280</span>
+        <span class="sub">冲泡错误×6</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_d067402d99.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_2661b5d187" data-name="藕粉_藕粉冲泡 错_干-1.mp4" data-clips="1">
+      <div class="hd">
+        <span class="no">58</span>
+        <b>藕粉_藕粉冲泡 错_干-1.mp4</b>
+        <span class="meta">2.5s · 切 1 片 · 1080x1906</span>
+        <span class="sub">冲泡错误×1</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_2661b5d187.jpg" alt="">
+    </div>  </div>
+</section>
+<section>
+  <h2>藕粉片细节 <span class="n">2 条</span></h2>
+  <div class="rows">
+    <div class="row" data-sid="src_3c3b9d9bd3" data-name="藕粉_藕粉片片细节_20 (1).mp4" data-clips="5">
+      <div class="hd">
+        <span class="no">105</span>
+        <b>藕粉_藕粉片片细节_20 (1).mp4</b>
+        <span class="meta">21.2s · 切 5 片 · 720x1280</span>
+        <span class="sub">藕粉片细节×5</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_3c3b9d9bd3.jpg" alt="">
+    </div>
+    <div class="row" data-sid="src_adbf346adc" data-name="藕粉_藕粉片片细节_去字幕.mp4" data-clips="2">
+      <div class="hd">
+        <span class="no">106</span>
+        <b>藕粉_藕粉片片细节_去字幕.mp4</b>
+        <span class="meta">7.4s · 切 2 片 · 1080x1920</span>
+        <span class="sub">藕粉片细节×2</span>
+        <span class="sp"></span>
+        <button class="p" data-v="keep">能用</button>
+        <button class="p" data-v="drop">不要</button>
+        <button class="p" data-v="part">只有几秒能用</button>
+      </div>
+      <img loading="lazy" src="素材库/_审阅/条/src_adbf346adc.jpg" alt="">
+    </div>  </div>
+</section></main>
+<footer>
+  <span class="tip">缩略带就是这条视频从头到尾。整条都能用点「能用」；别人的店/糊/带水印点「不要」；只有中间几秒能救点「只有几秒能用」。</span>
+</footer>
+<script>
+const KEY = 'src-review-v1';
+let state = JSON.parse(localStorage.getItem(KEY) || '{}');
+const rows = [...document.querySelectorAll('.row[data-sid]')];
+const cnt = document.getElementById('cnt');
+const prog = document.getElementById('prog');
+
+function paint() {
+  let done = 0;
+  rows.forEach(tr => {
+    const sid = tr.dataset.sid, v = state[sid];
+    tr.dataset.v = v || '';
+    tr.querySelectorAll('button.p').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    if (v) done++;
+  });
+  cnt.textContent = `已判断 ${done} / ${rows.length}`;
+  prog.style.width = (done / rows.length * 100) + '%';
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.p');
+  if (!b) return;
+  const tr = b.closest('.row'), sid = tr.dataset.sid;
+  state[sid] = state[sid] === b.dataset.v ? '' : b.dataset.v;
+  if (!state[sid]) delete state[sid];
+  localStorage.setItem(KEY, JSON.stringify(state));
+  paint();
+});
+
+document.getElementById('exp').onclick = () => {
+  const out = rows.map(tr => ({
+    sid: tr.dataset.sid,
+    name: tr.dataset.name,
+    clips: +tr.dataset.clips,
+    verdict: state[tr.dataset.sid] || ''
+  }));
+  const blob = new Blob([JSON.stringify(out, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '原片判断.json';
+  a.click();
+};
+
+paint();
+</script></body></html>

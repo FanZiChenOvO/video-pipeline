@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>角色库 · 素材与配音流水线</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .cl-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+  .side { padding: 12px; position: sticky; top: 76px; }
+  .side .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cat-item { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 8px;
+              cursor: pointer; font-size: 13px; margin-bottom: 2px; border: 1px solid transparent; }
+  .cat-item:hover { background: #fafaf8; }
+  .cat-item.on { background: var(--accent-bg); border-color: #cfe2f5; color: var(--accent); }
+  .cat-item .n { font-size: 11px; color: var(--faint); margin-left: auto; }
+  .cat-item .ops { display: none; gap: 2px; }
+  .cat-item:hover .ops { display: flex; }
+  .cat-item .ops button { border: 0; background: none; padding: 0 2px; cursor: pointer;
+                          font-size: 11px; color: var(--faint); font-family: inherit; }
+  .cat-item .ops button:hover { color: var(--accent); }
+
+  /* 固定列宽：用 1fr 的话，角色只有四五个时卡片会被撑到 245px、右边还空一格，
+     一屏反而看得更少。固定 236px + 左对齐，角色再多也只是往右排。 */
+  .char-grid { display: grid; grid-template-columns: repeat(auto-fill, 236px);
+               justify-content: start; gap: 12px; }
+  .char-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel);
+               cursor: pointer; transition: border-color .12s, box-shadow .12s; }
+  .char-card:hover { border-color: var(--line2); box-shadow: 0 4px 14px rgba(0,0,0,.05); }
+  .char-card .thumb { aspect-ratio: 3 / 4; background: #f3f2ee center/cover no-repeat; position: relative; }
+  .char-card .thumb .ph { position: absolute; inset: 0; display: flex; align-items: center;
+                          justify-content: center; color: var(--faint); font-size: 12px; }
+  .char-card .body { padding: 9px 10px 10px; }
+  .char-card .nm { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .char-card .meta { font-size: 11px; color: var(--faint); margin-top: 3px; display: flex; gap: 8px; }
+
+  /* 多选（导出选中用） */
+  .char-card { position: relative; }
+  .char-card .pick { position: absolute; left: 6px; top: 6px; z-index: 3; width: 20px; height: 20px;
+                     border-radius: 5px; border: 1.5px solid rgba(255,255,255,.85);
+                     background: rgba(0,0,0,.32); cursor: pointer; display: grid; place-items: center;
+                     color: #fff; font-size: 13px; line-height: 1; opacity: .42;
+                     box-shadow: 0 1px 4px rgba(0,0,0,.3);
+                     transition: opacity .12s, background .12s; }
+  .char-card:hover .pick { opacity: .9; }
+  .char-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+  .char-card.sel .pick { opacity: 1; background: var(--accent); border-color: var(--accent); }
+  .char-card.sel .thumb::after { content: ""; position: absolute; inset: 0;
+                                 background: rgba(24,95,165,.12); pointer-events: none; }
+
+  /* 分页：和素材库 / ai库同一套样子 */
+  .pager { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+           padding: 16px 2px 8px; font-size: 12px; color: var(--muted); }
+  .pager .pg { min-width: 30px; height: 29px; padding: 0 8px; border: 1px solid var(--line);
+               background: var(--panel); border-radius: 7px; cursor: pointer; color: var(--muted);
+               font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums;
+               display: inline-flex; align-items: center; justify-content: center; }
+  .pager .pg:hover:not(:disabled) { border-color: var(--line2); color: var(--text); }
+  .pager .pg.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  .pager .pg:disabled { opacity: .4; cursor: default; }
+  .pager .dots { color: var(--faint); padding: 0 2px; }
+  .pager .info { color: var(--faint); margin-right: auto; }
+  .pager .jump { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); }
+  .pager .jump input { width: 46px; height: 29px; text-align: center; padding: 0 4px; }
+  .pager select { height: 29px; font-size: 12px; padding: 0 4px; border-radius: 7px;
+                  border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+                  font-family: inherit; }
+  .bulkbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 70;
+             display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+             background: #2a2a24; color: #fff; border-radius: 10px;
+             box-shadow: 0 10px 30px rgba(0,0,0,.28); font-size: 13px;
+             max-width: calc(100vw - 32px); }
+  .bulkbar[hidden] { display: none; }
+  .bulkbar b { color: #ffd9a8; }
+  .bulkbar .btn { background: rgba(255,255,255,.12); border-color: transparent; color: #fff; }
+  .bulkbar .btn:hover { background: rgba(255,255,255,.22); }
+  /* 深色条上的「删除」要看得出来是危险操作，别和导出混成一样 */
+  .bulkbar .btn.danger { color: #ff9c9c; border-color: rgba(255,120,120,.45);
+                         background: rgba(255,80,80,.14); }
+  .bulkbar .btn.danger:hover { background: rgba(255,80,80,.28); color: #fff; }
+  .bulkbar .btn[disabled] { opacity: .5; cursor: default; }
+  .bulkbar .x { border: 0; background: none; color: #b9b8b0; font-size: 16px;
+                cursor: pointer; padding: 0 2px; }
+  .bulkbar .x:hover { color: #fff; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(30,30,28,.35); display: flex;
+              align-items: flex-start; justify-content: center; z-index: 50; padding: 24px 20px; overflow: auto; }
+  .modal { background: var(--panel); border-radius: 12px; width: 1000px; max-width: 100%;
+           max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+           box-shadow: 0 12px 40px rgba(0,0,0,.16); }
+  .modal-scroll { overflow: auto; flex: 1; min-height: 0; padding: 18px 18px 0; }
+  .modal h2 { margin-bottom: 2px; }
+  .modal .hint { font-size: 12px; color: var(--muted); margin: 4px 0 14px; line-height: 1.6; }
+  .modal .foot { flex: none; display: flex; gap: 8px; align-items: center;
+                 padding: 12px 18px; margin-top: 0; border-top: 1px solid var(--line); }
+  .fld { margin-bottom: 14px; }
+  .fld > label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .sect { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+  .sect > .t { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+  .sect > .d { font-size: 11px; color: var(--faint); margin-bottom: 8px; line-height: 1.5; }
+
+  .imgs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .imgs .it { position: relative; width: 84px; height: 112px; border-radius: 8px; overflow: hidden;
+              border: 1px solid var(--line); background: #f3f2ee; cursor: zoom-in; }
+  .imgs .it img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .imgs .it:hover { border-color: var(--accent); }
+  /* 点图看大图：缩略图只有 84px 宽，判断脸和包装上的字都看不清 */
+  .imgview { position: fixed; inset: 0; background: rgba(18,18,16,.86); z-index: 90;
+             display: flex; align-items: center; justify-content: center; padding: 24px;
+             cursor: zoom-out; }
+  .imgview img { max-width: 92vw; max-height: 88vh; border-radius: 8px;
+                 box-shadow: 0 12px 44px rgba(0,0,0,.45); }
+  .imgs .it .del { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+                   border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; line-height: 1;
+                   cursor: pointer; }
+  .imgs .add { width: 84px; height: 112px; border: 1px dashed var(--line2); border-radius: 8px;
+               background: none; color: var(--faint); font-size: 11px; cursor: pointer; font-family: inherit; }
+  .imgs .add:hover { border-color: var(--accent); color: var(--accent); }
+
+  .aud-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #f4f3ef; }
+  .aud-row .lb { width: 74px; font-size: 12px; color: var(--muted); flex: none; }
+  .aud-row .st { flex: 1; min-width: 0; font-size: 11px; color: var(--faint); overflow: hidden;
+                 text-overflow: ellipsis; white-space: nowrap; }
+  .aud-row .st.has { color: var(--ok); }
+  .aud-row audio { height: 28px; max-width: 190px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>角色库</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/storyboard">工程</a>
+    <a href="/tasks">任务</a>
+    <a href="/library">素材库</a>
+    <a href="/ai-library">ai库</a>
+    <a href="/characters" class="active">角色库</a>
+    <a href="/settings">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn small" id="chOpenDirBtn"
+    title="在资源管理器里打开角色库文件夹：每个角色一个子目录，参考图和剧照都在里面">本地文件夹</button>
+  <button class="btn small" id="chImportBtn"
+    title="导入别的机器导出的角色库包（.zip）：角色、声纹、情绪音频、参考图一起带过来">导入</button>
+  <button class="btn small" id="chExportBtn"
+    title="把角色库打成 zip：角色信息 + 声纹 / 情绪音频 / 参考图 / 剧照">导出</button>
+  <span class="faint" style="font-size:12px;" id="count"></span>
+</header>
+
+<div class="wrap">
+  <div class="cl-layout">
+    <aside class="panel side">
+      <div class="head">
+        <h3>分类</h3>
+        <button class="btn small" id="addCat">+ 新建</button>
+      </div>
+      <div id="catList"></div>
+    </aside>
+
+    <main>
+      <div class="row" style="margin-bottom:12px;">
+        <h3 id="catTitle">全部角色</h3>
+        <button class="btn primary small" id="addChar" style="margin-left:auto;">+ 新建角色</button>
+      </div>
+      <div class="char-grid" id="charGrid"></div>
+      <div class="pager" id="pager"></div>
+      <div id="emptyBox"></div>
+    </main>
+  </div>
+</div>
+
+<div class="bulkbar" id="bulkbar" hidden></div>
+
+<div id="modalHost"></div>
+
+<script src="/static/portable-ui.js?v=20261207b"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const EMOTIONS = [
+  ['calm', '冷静'], ['happy', '开心'], ['surprised', '惊讶'], ['sad', '难过'],
+  ['angry', '愤怒'], ['afraid', '害怕'], ['disgusted', '厌恶'], ['melancholic', '忧郁'],
+  ['default', '默认兜底'],
+];
+const EMO_LABEL = Object.fromEntries(EMOTIONS);
+
+function mediaUrl(f) {
+  if (!f) return '';
+  let p = String(f).replace(/\\/g, '/').replace(/^\.\//, '');
+  if (p.startsWith('data/')) p = p.slice(5);
+  else p = p.replace(/^\/+/, '');
+  return '/media/' + p.split('/').map(encodeURIComponent).join('/');
+}
+
+// 缩略图：原图 3.3MB 一张，88 张一起进内存就是滚动掉帧的根源。
+// 这里拿的是服务端裁好的 3:4 小图（20KB 左右），画面一模一样。
+function thumbUrl(f, w = 200) {
+  if (!f) return '';
+  const p = String(f).replace(/\\/g, '/').replace(/^\.\//, '')
+                     .replace(/^data\//, '').replace(/^\/+/, '');
+  return `/api/img/thumb?p=${encodeURIComponent(p)}&w=${w}`;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `请求失败 ${res.status}`);
+  return data;
+}
+
+// 操作提示：改完/传完/删完立刻给一句反馈，页面不再靠「保存」按钮确认
+let toastTimer = null;
+function toast(msg, isErr = false) {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    document.body.appendChild(el);
+  }
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.style.transition = 'opacity .25s';
+    el.style.opacity = '0';
+    setTimeout(() => { el.style.opacity = '1'; el.remove(); }, 260);
+  }, 2000);
+}
+
+let state = { cats: [], chars: [], cat: '', editing: null, sel: new Set(),
+              page: 1, per: 30 };
+let refreshFoot = null;   // 弹窗底部按钮重绘（新角色上传后要补出「删除角色」）
+
+// ---------------- 分类 ----------------
+async function loadCats() {
+  const d = await api('/api/character-categories');
+  state.cats = d.items || [];
+  const all = state.chars.length;
+  const box = $('#catList');
+  box.innerHTML = `
+    <div class="cat-item ${state.cat === '' ? 'on' : ''}" data-cat="">
+      全部角色 <span class="n">${all}</span>
+    </div>
+    <div class="cat-item ${state.cat === '__none' ? 'on' : ''}" data-cat="__none">
+      未分类 <span class="n">${state.chars.filter(c => !c.category_id).length}</span>
+    </div>` +
+    state.cats.map(c => `
+      <div class="cat-item ${state.cat === c.id ? 'on' : ''}" data-cat="${esc(c.id)}">
+        <span>${esc(c.name)}</span><span class="n">${c.n || 0}</span>
+        <span class="ops">
+          <button data-ren="${esc(c.id)}" title="重命名">改</button>
+          <button data-del="${esc(c.id)}" title="删除">删</button>
+        </span>
+      </div>`).join('');
+
+  box.querySelectorAll('.cat-item').forEach(el => {
+    el.onclick = e => {
+      if (e.target.closest('button')) return;
+      state.cat = el.dataset.cat;
+      state.page = 1;              // 换分类从第 1 页看起
+      renderAll();
+    };
+  });
+  box.querySelectorAll('[data-ren]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    const cur = state.cats.find(c => c.id === b.dataset.ren);
+    const name = prompt('分类新名称', cur?.name || '');
+    if (!name) return;
+    await api('/api/character-categories/' + b.dataset.ren, { method: 'PATCH', body: JSON.stringify({ name }) });
+    await loadCats();
+    await loadChars();
+  });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    const id = b.dataset.del;
+    const cur = state.cats.find(c => c.id === id);
+    // 品类跟素材库共用一张表：删品类 = 连它下面的素材一起删，先把话说清楚
+    let info = null;
+    try {
+      const r = await fetch(`/api/character-categories/${id}/impact`);
+      if (r.ok) info = await r.json();
+    } catch (_) { /* 拿不到统计就按基本确认走 */ }
+    const lines = [`删除品类「${cur ? cur.name : ''}」？`];
+    if (info && (info.clips || info.sources)) {
+      lines.push('');
+      lines.push(`该品类下的 ${info.clips} 段素材、${info.sources} 条原片会一起删掉，不可恢复。`);
+    }
+    if (info && info.characters) lines.push(`${info.characters} 个角色会移到「未分类」。`);
+    if (info && info.projects) lines.push(`${info.projects} 个工程会变为未分类。`);
+    if (info && (info.affected_projects || []).length) {
+      lines.push(`其中 ${info.affected_projects.length} 个工程已配的素材会清空。`);
+    }
+    lines.push('');
+    lines.push('确定删除？');
+    if (!confirm(lines.join('\n'))) return;
+    try {
+      await api(`/api/character-categories/${id}?confirm=1`, { method: 'DELETE' });
+    } catch (err) {
+      alert(err.message || '删除失败');
+      return;
+    }
+    if (state.cat === id) state.cat = '';
+    await loadCats();
+    await loadChars();
+  });
+}
+
+async function loadChars() {
+  const d = await api('/api/characters');
+  state.chars = d.items || [];
+  $('#count').textContent = `共 ${state.chars.length} 个角色`;
+  // 删掉的角色别在选中集合里赖着
+  const alive = new Set(state.chars.map(c => c.id));
+  [...state.sel].forEach(id => { if (!alive.has(id)) state.sel.delete(id); });
+  await loadCats();
+  renderGrid();
+}
+
+// ---------------- 列表 ----------------
+function filtered() {
+  if (!state.cat) return state.chars;
+  if (state.cat === '__none') return state.chars.filter(c => !c.category_id);
+  return state.chars.filter(c => c.category_id === state.cat);
+}
+
+const pageCount = () => Math.max(1, Math.ceil(filtered().length / state.per));
+
+function goPage(n) {
+  const last = pageCount();
+  n = Math.min(last, Math.max(1, n | 0 || 1));
+  if (n === state.page) return;
+  state.page = n;
+  renderGrid();
+  toTop();
+}
+
+function toTop() {
+  const hit = () => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  };
+  hit();
+  requestAnimationFrame(hit);
+  setTimeout(hit, 90);
+}
+
+// 页码序列：1 … 3 4 [5] 6 7 … 20
+function pageNums(cur, last) {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+  const lo = Math.max(1, Math.min(cur - 2, last - 4));
+  const hi = Math.min(last, lo + 4);
+  const out = [];
+  if (lo > 1) { out.push(1); if (lo > 2) out.push('…'); }
+  for (let n = lo; n <= hi; n++) out.push(n);
+  if (hi < last) { if (hi < last - 1) out.push('…'); out.push(last); }
+  return out;
+}
+
+// 页码写进地址栏：刷新、手滑关掉页面再打开，都回到同一页
+function syncUrl() {
+  const p = new URLSearchParams();
+  if (state.cat) p.set('cat', state.cat);
+  if (state.page > 1) p.set('page', state.page);
+  if (state.per !== 30) p.set('per', state.per);
+  const q = p.toString();
+  history.replaceState(null, '', q ? '?' + q : location.pathname);
+}
+
+function renderPager() {
+  const el = $('#pager');
+  const total = filtered().length;
+  const last = pageCount();
+  if (!total) { el.innerHTML = ''; return; }
+  const keep = document.activeElement?.id === 'pgJump' ? $('#pgJump').value : '';
+  const from = (state.page - 1) * state.per + 1;
+  const to = Math.min(total, state.page * state.per);
+  const nums = pageNums(state.page, last).map(n => n === '…'
+    ? `<span class="dots">…</span>`
+    : `<button class="pg ${n === state.page ? 'on' : ''}" data-pg="${n}">${n}</button>`).join('');
+  el.innerHTML = `
+    <span class="info">第 ${from}–${to} 个 · 共 ${total} 个 · ${state.page}/${last} 页</span>
+    <button class="pg" data-pg="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''}>上一页</button>
+    ${nums}
+    <button class="pg" data-pg="${state.page + 1}" ${state.page >= last ? 'disabled' : ''}>下一页</button>
+    <span class="jump">跳至<input class="input" id="pgJump" inputmode="numeric" value="${esc(keep)}">页</span>
+    <select id="pgPer">
+      ${[30, 60, 120].map(v => `<option value="${v}" ${v === state.per ? 'selected' : ''}>每页 ${v}</option>`).join('')}
+    </select>`;
+  el.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => goPage(+b.dataset.pg); });
+  const jump = $('#pgJump');
+  if (keep) { jump.focus(); jump.setSelectionRange(keep.length, keep.length); }
+  jump.onkeydown = (e) => {
+    if (e.key !== 'Enter') return;
+    const n = parseInt(jump.value, 10);
+    if (n) goPage(n); else jump.value = '';
+  };
+  $('#pgPer').onchange = (e) => {
+    state.per = +e.target.value;
+    state.page = 1;
+    renderGrid();
+    toTop();
+  };
+}
+
+function renderGrid() {
+  const all = filtered();
+  // 删到本页空了就退到最后一页（否则停在空白页上，看着像库没了）
+  const last = pageCount();
+  if (state.page > last) state.page = last;
+  const from = (state.page - 1) * state.per;
+  const items = all.slice(from, from + state.per);
+  const catName = state.cat
+    ? (state.cats.find(c => c.id === state.cat)?.name || '未分类')
+    : '全部角色';
+  $('#catTitle').textContent = catName;
+
+  if (!all.length) {
+    $('#charGrid').innerHTML = '';
+    $('#emptyBox').innerHTML = `<div class="empty panel">这个分类下还没有角色，点右上角「新建角色」开始</div>`;
+    renderPager();
+    renderBulk();
+    syncUrl();
+    return;
+  }
+  $('#emptyBox').innerHTML = '';
+  $('#charGrid').innerHTML = items.map(c => {
+    const cover = (c.ref_images || [])[0] || (c.stills || [])[0] || '';
+    const emoN = Object.keys(c.emotion_audios || {}).length;
+    const cat = state.cats.find(x => x.id === c.category_id);
+    const on = state.sel.has(c.id);
+    return `<div class="char-card ${on ? 'sel' : ''}" data-id="${esc(c.id)}">
+      <span class="pick" data-pick="${esc(c.id)}" title="${on ? '取消选中' : '选中这个角色'}">${on ? '✓' : ''}</span>
+      <div class="thumb" ${cover ? `style="background-image:url('${thumbUrl(cover, 420)}')"` : ''}>
+        ${cover ? '' : '<div class="ph">还没有三视图</div>'}
+      </div>
+      <div class="body">
+        <div class="nm">${esc(c.name)}
+          ${c.voice_ref ? '<span class="badge ok">音色</span>' : '<span class="badge warn">缺音色</span>'}
+        </div>
+        <div class="meta">
+          <span>${esc(cat?.name || '未分类')}</span>
+          <span>三视图 ${(c.ref_images || []).length}</span>
+          <span>静帧 ${(c.stills || []).length}</span>
+          <span>情绪音 ${emoN}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  $('#charGrid').querySelectorAll('.char-card').forEach(el => {
+    // 卡片点开时现取一次记录：列表是打开页面那一刻的快照，刚传的图还没进
+    // 这份快照里，直接拿它去开弹窗就会「传上去了但再点进去看不到」。
+    el.onclick = async (e) => {
+      if (e.target.closest('.pick')) { toggleSel(el.dataset.id); return; }
+      const id = el.dataset.id;
+      let rec = state.chars.find(c => c.id === id);
+      try {
+        const fresh = await api('/api/characters/' + encodeURIComponent(id));
+        if (fresh && fresh.id) rec = fresh;
+      } catch (e2) { /* 取不到就用列表里这份，别挡着打开 */ }
+      openEditor(rec);
+    };
+  });
+  renderPager();
+  renderBulk();
+  syncUrl();
+}
+
+// ---------------- 多选（只为了「导出选中」）
+function toggleSel(id) {
+  if (state.sel.has(id)) state.sel.delete(id); else state.sel.add(id);
+  renderGrid();
+}
+
+function visibleIds() {
+  return filtered().map(c => c.id);
+}
+
+function renderBulk() {
+  const bar = $('#bulkbar');
+  const n = state.sel.size;
+  // 顶部「导出」跟着选中走：选了就只导选中的
+  const expBtn = $('#chExportBtn');
+  if (expBtn) {
+    expBtn.textContent = n ? `导出选中 (${n})` : '导出';
+    expBtn.title = n
+      ? `只导出选中的 ${n} 个角色（三视图、静帧、情绪音频一起带上）`
+      : '把角色库打成 zip：角色信息 + 声纹 / 情绪音频 / 参考图 / 剧照';
+  }
+  if (!n) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  bar.hidden = false;
+  const ids = visibleIds();
+  const allPicked = ids.length > 0 && ids.every(id => state.sel.has(id));
+  bar.innerHTML = `已选 <b>${n}</b> 个
+    <button class="btn small" data-bulk="all">${allPicked ? '取消全选' : '全选当前分类'}</button>
+    <button class="btn small" data-bulk="clear">清空</button>
+    <button class="btn small" data-bulk="export">导出选中</button>
+    <button class="btn small danger" data-bulk="del">删除选中</button>
+    <button class="x" data-bulk="hide" title="收起">×</button>`;
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bulk]');
+  if (!b) return;
+  const act = b.dataset.bulk;
+  if (act === 'all') {
+    const ids = visibleIds();
+    const allPicked = ids.length > 0 && ids.every(id => state.sel.has(id));
+    ids.forEach(id => allPicked ? state.sel.delete(id) : state.sel.add(id));
+    renderGrid();
+  } else if (act === 'clear') {
+    state.sel.clear();
+    renderGrid();
+  } else if (act === 'export') {
+    exportSelected();
+  } else if (act === 'del') {
+    deleteSelected(b);
+  } else if (act === 'hide') {
+    state.sel.clear();
+    renderGrid();
+  }
+});
+
+// 只导选中的角色：三视图 / 静帧 / 情绪音频 / 声纹只带这几个人的
+function exportSelected() {
+  const ids = [...state.sel];
+  if (!ids.length) return;
+  Portable.exportBundle('characters', { char_ids: ids },
+    `只打包选中的 ${ids.length} 个角色（图、音色、情绪音一起带上）。`);
+}
+
+// 批量删除：确认框里把名字列出来，别让人闭着眼删
+async function deleteSelected(btn) {
+  const ids = [...state.sel];
+  if (!ids.length) return;
+  const names = ids.map(id => (state.chars.find(c => c.id === id) || {}).name || '未命名');
+  const head = names.slice(0, 4).join('、') + (names.length > 4 ? ` 等 ${names.length} 个` : '');
+  if (!confirm(`删除选中的 ${ids.length} 个角色？\n\n${head}\n\n参考图、剧照、情绪音频会一起删掉，不能撤销。`)) return;
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '删除中…'; }
+  try {
+    const r = await api('/api/characters/delete-batch', {
+      method: 'POST', body: JSON.stringify({ ids }),
+    });
+    state.sel.clear();
+    await loadChars();
+    toast(`已删除 ${r.deleted} 个角色`
+      + (r.failed && r.failed.length ? `，${r.failed.length} 个没删掉` : ''));
+  } catch (e) {
+    toast('删除失败：' + e.message, true);
+    if (btn) { btn.disabled = false; btn.textContent = label || '删除选中'; }
+  }
+}
+
+function renderAll() { renderGrid(); }
+
+// ---------------- 编辑 ----------------
+function openEditor(char) {
+  state.editing = char ? JSON.parse(JSON.stringify(char)) : {
+    id: '', name: '', category_id: state.cat && state.cat !== '__none' ? state.cat : '',
+    note: '', voice_ref: '', emotion_audios: {}, ref_images: [], stills: [],
+  };
+  const c = state.editing;
+  const catOpts = ['<option value="">未分类</option>']
+    .concat(state.cats.map(x => `<option value="${esc(x.id)}" ${c.category_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`))
+    .join('');
+
+  $('#modalHost').innerHTML = `
+  <div class="modal-bg" id="mbg">
+    <div class="modal">
+      <div class="modal-scroll">
+      <h2>${c.id ? '编辑角色' : '新建角色'}</h2>
+      <div class="hint">角色 = 一套音色 + 一套形象。配音时选角色，自动带出音色与对应情绪的参考音频。<br>
+        上传、改名、换分类、删图都是即时生效，不用点保存。</div>
+
+      <div class="fld"><label>名称</label>
+        <input class="input" id="fName" value="${esc(c.name)}" placeholder="例如：藕粉姐姐 / 阿婆"></div>
+      <div class="fld"><label>分类</label>
+        <select class="select" id="fCat">${catOpts}</select></div>
+      <div class="fld"><label>备注（可选）</label>
+        <input class="input" id="fNote" value="${esc(c.note || '')}" placeholder="口音、年龄、语气特点"></div>
+
+      <div class="sect">
+        <div class="t">音色（原音音纹）</div>
+        <div class="d">一段干净的人声，5～15 秒最佳。配音时作为「复刻音频」。</div>
+        <div class="aud-row">
+          <span class="lb">音色源</span>
+          <span class="st ${c.voice_ref ? 'has' : ''}" id="voiceSt">${c.voice_ref ? esc(c.voice_ref) : '未上传'}</span>
+          <span id="voicePlay"></span>
+          <button class="btn small" id="upVoice">上传</button>
+          <span id="voiceRmHost"></span>
+        </div>
+      </div>
+
+      <div class="sect">
+        <div class="t">情绪参考音频</div>
+        <div class="d">按情绪各传一段。配音时用权重最大的那个情绪；没传就退回音色源本身。</div>
+        <div id="emoList"></div>
+      </div>
+
+      <div class="sect">
+        <div class="t">三视图（角色图）</div>
+        <div class="d">正面 / 侧面 / 背面，用于定妆和后续一致性参考。</div>
+        <div class="imgs" id="refImgs"></div>
+      </div>
+
+      <div class="sect">
+        <div class="t">静帧图</div>
+        <div class="d">可多张，用作图生视频的首帧。顺序即显示顺序。</div>
+        <div class="imgs" id="stillImgs"></div>
+      </div>
+      </div><!-- /modal-scroll -->
+
+      <div class="foot" id="modalFoot"></div>
+    </div>
+  </div>`;
+
+  renderEmoRows();
+  renderImgs('ref');
+  renderImgs('still');
+  refreshInPlace();
+
+  // 关窗兜底：改完字没失焦就点关闭/点背景时，blur 不一定触发，这里补提交一次
+  const flushDirty = () => {
+    if (!c.id) return;
+    const patch = {};
+    const nm = $('#fName'), cat = $('#fCat'), note = $('#fNote');
+    if (nm) { const v = nm.value.trim(); if (v && v !== c.name) patch.name = v; }
+    if (cat && cat.value !== c.category_id) patch.category_id = cat.value;
+    if (note) { const v = note.value.trim(); if (v !== (c.note || '')) patch.note = v; }
+    if (!Object.keys(patch).length) return;
+    Object.assign(c, patch);
+    api('/api/characters/' + c.id, { method: 'PATCH', body: JSON.stringify(patch) })
+      .then(() => { loadChars(); })
+      .catch(e => toast('保存失败：' + e.message, true));
+  };
+
+  const close = (skipFlush) => {
+    if (!skipFlush) flushDirty();
+    $('#modalHost').innerHTML = ''; state.editing = null; refreshFoot = null;
+  };
+  $('#mbg').onclick = e => { if (e.target.id === 'mbg') close(); };
+
+  $('#upVoice').onclick = () => pickFile('voice', f => {
+    c.voice_ref = f;
+    refreshInPlace();
+  });
+
+  refreshFoot = () => {
+    const host = $('#modalFoot');
+    if (!host) return;
+    host.innerHTML = `
+      ${c.id ? '<button class="btn danger" id="delChar">删除角色</button>' : ''}
+      ${c.id ? '<button class="btn" id="openCharDir" title="在资源管理器里打开这个角色的文件夹">文件夹</button>' : ''}
+      <div style="flex:1"></div>
+      <button class="btn" id="cancelEd">关闭</button>`;
+
+    $('#cancelEd').onclick = close;
+
+    const openDir = $('#openCharDir');
+    if (openDir) openDir.onclick = async () => {
+      try {
+        await api('/api/characters/open-folder?cid=' + encodeURIComponent(c.id), { method: 'POST' });
+      } catch (e) { alert(e.message); }
+    };
+
+    const del = $('#delChar');
+    if (del) del.onclick = async () => {
+      if (!confirm(`删除角色「${c.name}」？\n它下面的参考图、剧照、音频会一起删掉，不能撤销。`)) return;
+      try {
+        await api('/api/characters/' + c.id, { method: 'DELETE' });
+      } catch (e) { return toast('删除失败：' + e.message, true); }
+      close(true);                       // 角色都没了，别再补提交字段
+      await loadChars();
+      toast(`已删除角色「${c.name}」`);
+    };
+  };
+  refreshFoot();
+
+  // 文字类字段失焦即存。没有保存按钮了，改完切走就等于提交。
+  const saveField = async (patch, okMsg) => {
+    try {
+      await api('/api/characters/' + c.id, { method: 'PATCH', body: JSON.stringify(patch) });
+      toast(okMsg);
+      loadChars();                     // 卡片上的名字/分类/计数都跟着变
+      return true;
+    } catch (e) {
+      toast('保存失败：' + e.message, true);
+      return false;
+    }
+  };
+
+  $('#fName').onblur = () => {
+    const v = $('#fName').value.trim();
+    if (!v) { $('#fName').value = c.name; return toast('名称不能为空', true); }
+    if (v === c.name) return;
+    c.name = v;
+    saveField({ name: v }, '名称已保存');
+  };
+  $('#fCat').onchange = () => {
+    if ($('#fCat').value === c.category_id) return;
+    c.category_id = $('#fCat').value;
+    saveField({ category_id: c.category_id }, '分类已保存');
+  };
+  $('#fNote').onblur = () => {
+    const v = $('#fNote').value.trim();
+    if (v === (c.note || '')) return;
+    c.note = v;
+    saveField({ note: v }, '备注已保存');
+  };
+}
+
+// 头像式就地刷新（不重建整个弹窗，避免输入框丢焦点）
+function refreshInPlace() {
+  const c = state.editing;
+  const vs = $('#voiceSt');
+  if (vs) {
+    vs.textContent = c.voice_ref || '未上传';
+    vs.classList.toggle('has', !!c.voice_ref);
+  }
+  const vp = $('#voicePlay');
+  if (vp) vp.innerHTML = c.voice_ref
+    ? `<audio controls preload="none" style="height:28px;max-width:180px;" src="${mediaUrl(c.voice_ref)}"></audio>`
+    : '';
+  const rh = $('#voiceRmHost');
+  if (rh) {
+    rh.innerHTML = c.voice_ref ? '<button class="btn small danger" id="rmVoice">删除</button>' : '';
+    const rv = $('#rmVoice');
+    if (rv) rv.onclick = async () => {
+      const old = c.voice_ref;
+      c.voice_ref = '';
+      refreshInPlace();
+      try {
+        await persistDraft();
+        toast('音色已删除');
+      } catch (e) {
+        c.voice_ref = old;
+        refreshInPlace();
+        toast('删除失败：' + e.message, true);
+      }
+    };
+  }
+  renderEmoRows();
+  renderImgs('ref');
+  renderImgs('still');
+}
+
+function renderEmoRows() {
+  const c = state.editing;
+  $('#emoList').innerHTML = EMOTIONS.map(([k, label]) => {
+    const f = (c.emotion_audios || {})[k] || '';
+    return `<div class="aud-row">
+      <span class="lb">${label}</span>
+      <span class="st ${f ? 'has' : ''}">${f ? esc(f.split('/').pop()) : '未上传'}</span>
+      ${f ? `<audio controls preload="none" style="height:28px;max-width:170px;" src="${mediaUrl(f)}"></audio>` : ''}
+      <button class="btn small" data-upemo="${k}">上传</button>
+      ${f ? `<button class="btn small danger" data-rmemo="${k}">删</button>` : ''}
+    </div>`;
+  }).join('');
+  $('#emoList').querySelectorAll('[data-upemo]').forEach(b => {
+    b.onclick = () => pickFile('emotion:' + b.dataset.upemo, async f => {
+      state.editing.emotion_audios = { ...(state.editing.emotion_audios || {}), [b.dataset.upemo]: f };
+      refreshInPlace();
+    });
+  });
+  $('#emoList').querySelectorAll('[data-rmemo]').forEach(b => {
+    b.onclick = async () => {
+      const key = b.dataset.rmemo;
+      const c = state.editing;
+      const old = { ...(c.emotion_audios || {}) };
+      const gone = old[key];
+      delete old[key];
+      c.emotion_audios = { ...old };
+      refreshInPlace();
+      try {
+        await persistDraft();
+        toast('情绪音频已删除');
+      } catch (e) {
+        c.emotion_audios = { ...c.emotion_audios, [key]: gone };
+        refreshInPlace();
+        toast('删除失败：' + e.message, true);
+      }
+    };
+  });
+}
+
+function renderImgs(kind) {
+  const c = state.editing;
+  const list = kind === 'ref' ? (c.ref_images || []) : (c.stills || []);
+  const box = kind === 'ref' ? $('#refImgs') : $('#stillImgs');
+  box.innerHTML = list.map((p, i) => `<div class="it">
+      <img data-src="${thumbUrl(p, 200)}" alt="" decoding="async"
+           width="84" height="112" data-full="${esc(mediaUrl(p))}">
+      <button class="del" data-kind="${kind}" data-i="${i}" title="移除">×</button>
+    </div>`).join('') +
+    `<button class="add" data-addimg="${kind}">+ 上传</button>`;
+
+  lazyImages(box);
+
+  box.querySelectorAll('[data-addimg]').forEach(b => {
+    b.onclick = () => pickFile(b.dataset.addimg, f => {
+      if (kind === 'ref') c.ref_images = [...(c.ref_images || []), f];
+      else c.stills = [...(c.stills || []), f];
+      refreshInPlace();
+    }, true);
+  });
+  box.querySelectorAll('[data-i]').forEach(b => {
+    // 删掉就立刻落库：以前只改内存、等点「保存」才写，
+    // 用户点完 × 直接关掉，再进来图又在了（看起来像删除没成功）
+    b.onclick = async () => {
+      const arr = kind === 'ref' ? c.ref_images : c.stills;
+      const i = Number(b.dataset.i);
+      if (!arr || !(i in arr)) return;
+      const [gone] = arr.splice(i, 1);
+      refreshInPlace();
+      try {
+        await persistDraft();
+        if (refreshFoot) refreshFoot();
+        toast(kind === 'ref' ? '参考图已移除' : '已移除 1 张剧照');
+      } catch (e) {
+        arr.splice(i, 0, gone);          // 落库失败就放回原位，界面别骗人
+        refreshInPlace();
+        toast('删除失败：' + e.message, true);
+      }
+    };
+  });
+  // 点图看大图：格子里的只是 20KB 的缩略图，放大要回原图，否则糊
+  box.querySelectorAll('.it img').forEach(img => {
+    img.onclick = () => {
+      const old = document.querySelector('.imgview');
+      if (old) old.remove();
+      const v = document.createElement('div');
+      v.className = 'imgview';
+      v.innerHTML = `<img src="${img.dataset.full || img.src}" alt="">`;
+      v.onclick = () => v.remove();
+      document.body.appendChild(v);
+    };
+  });
+}
+
+// 滚动加载：只给滚到眼前的图发请求。
+// 不用 loading="lazy"：浏览器会把视口下方一千多像素的都算进来，
+// 一个角色 87 张时等于全加载。这里按容器的可视范围判断，留 400px 提前量。
+let _lazyPending = [];       // [{img, sc}] 还没要图的
+
+function _lazyCheck() {
+  if (!_lazyPending.length) return;
+  const bounds = new Map();  // 同一个滚动容器只量一次
+  const keep = [];
+  for (const it of _lazyPending) {
+    const img = it.img;
+    if (!img.isConnected || !img.dataset.src) continue;   // 弹窗关了/已经加载
+    let sr = bounds.get(it.sc);
+    if (!sr) {
+      sr = it.sc ? it.sc.getBoundingClientRect()
+                 : { top: 0, bottom: window.innerHeight };
+      bounds.set(it.sc, sr);
+    }
+    const r = img.getBoundingClientRect();
+    if (r.bottom >= sr.top - 400 && r.top <= sr.bottom + 400) {
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+    } else {
+      keep.push(it);
+    }
+  }
+  _lazyPending = keep;
+}
+
+// 捕获阶段监听：弹窗内部那个滚动容器的 scroll 不会冒到 document，捕获能收到
+document.addEventListener('scroll', _lazyCheck, true);
+window.addEventListener('resize', _lazyCheck);
+
+function lazyImages(box) {
+  const sc = box.closest('.modal-scroll');
+  _lazyPending = _lazyPending.filter(it => it.img.isConnected);
+  box.querySelectorAll('img[data-src]').forEach(img => _lazyPending.push({ img, sc }));
+  _lazyCheck();
+}
+
+// ---------------- 上传 ----------------
+// 把弹窗里手填的名称/分类/备注同步进内存对象，否则上传建记录时拿到的是旧的空值
+function syncFields() {
+  const c = state.editing;
+  if (!c) return;
+  const n = $('#fName'); if (n) c.name = n.value.trim();
+  const cat = $('#fCat'); if (cat) c.category_id = cat.value;
+  const note = $('#fNote'); if (note) c.note = note.value.trim();
+}
+
+// 上传一次就整体落库一次：文件已经写到磁盘了，记录不跟着写就会出现
+// 「文件传上去了但库里还是空白」——退出去再进来素材就找不回来
+async function persistDraft() {
+  syncFields();
+  const c = state.editing;
+  if (!c) return;
+  const body = {
+    name: c.name || '未命名角色',
+    category_id: c.category_id || '',
+    note: c.note || '',
+    voice_ref: c.voice_ref || '',
+    emotion_audios: c.emotion_audios || {},
+    ref_images: c.ref_images || [],
+    stills: c.stills || [],
+  };
+  if (!c.id) {
+    const rec = await api('/api/characters', {
+      method: 'POST',
+      body: JSON.stringify({ name: body.name, category_id: body.category_id, note: body.note }),
+    });
+    c.id = rec.id;
+  }
+  const fresh = await api('/api/characters/' + c.id, { method: 'PATCH', body: JSON.stringify(body) });
+  // 顺手把列表里那份也更新掉：卡片缩略图/计数靠它，弹窗关掉再点开也靠它。
+  // 只改编辑中这个对象、不动 state.chars 的话，关掉再点卡片看到的就是旧快照
+  // ——图明明传上去了却显示不出来，就是这么来的。
+  syncState(fresh && fresh.id ? fresh : c);
+  renderGrid();          // 背后的卡片缩略图 / 张数 / 音色角标一起跟着变
+  return fresh;
+}
+
+// 把最新的角色记录写回列表缓存（有就替换，没有就补一条）
+function syncState(rec) {
+  if (!rec || !rec.id) return;
+  const copy = JSON.parse(JSON.stringify(rec));
+  const i = state.chars.findIndex(x => x.id === copy.id);
+  if (i >= 0) state.chars[i] = copy;
+  else state.chars.push(copy);
+}
+
+function pickFile(kind, cb, multiple = false) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.multiple = multiple;
+  inp.accept = kind === 'ref' || kind === 'still' ? 'image/*' : 'audio/*,.mp3,.wav,.flac,.m4a';
+  inp.onchange = async () => {
+    const files = [...(inp.files || [])];
+    if (!files.length) return;
+    const c = state.editing;
+    try {
+      if (!c.id) await persistDraft();   // 角色还没入库先建一条，并带上刚填的名称
+      for (const f of files) {
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await fetch(`/api/characters/${c.id}/files?kind=${encodeURIComponent(kind)}`,
+                                { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `上传失败 ${res.status}`);
+        cb(data.path);
+      }
+      await persistDraft();              // 全部传完再落一次，把新路径写进记录
+      if (refreshFoot) refreshFoot();    // 新角色首次上传后补上删除按钮
+      const isImg = kind === 'ref' || kind === 'still';
+      toast(isImg ? `已上传 ${files.length} 张图片` : '音频已上传');
+    } catch (e) { toast('上传失败：' + e.message, true); }
+  };
+  inp.click();
+}
+
+// ---------------- 顶部动作 ----------------
+$('#addCat').onclick = async () => {
+  const name = prompt('新分类名称，例如：藕粉 / 天麻 / 干货');
+  if (!name) return;
+  await api('/api/character-categories', { method: 'POST', body: JSON.stringify({ name }) });
+  await loadCats();
+};
+
+// 新建角色：先问个名字就直接建。没有「保存」按钮了，建完就在弹窗里传图。
+$('#addChar').onclick = async () => {
+  const name = (prompt('新角色叫什么？例如：藕粉阿婆 / 春泥家罐装') || '').trim();
+  if (!name) return;
+  try {
+    const rec = await api('/api/characters', {
+      method: 'POST',
+      body: JSON.stringify({
+        name,
+        category_id: state.cat && state.cat !== '__none' ? state.cat : '',
+      }),
+    });
+    await loadChars();
+    openEditor(rec);                    // 新建的排在最前，回第 1 页才看得见
+    state.page = 1;
+    renderGrid();
+    toast('已创建，接着传图片和音色就行');
+  } catch (e) {
+    toast('创建失败：' + e.message, true);
+  }
+};
+
+// 打开磁盘上的角色库目录。导出的包、手动备份、往文件夹里拖图都用得上。
+$('#chOpenDirBtn').onclick = async () => {
+  try {
+    await api('/api/characters/open-folder', { method: 'POST' });
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+// ---------------- 导入 / 导出 ----------------
+// 导入一律新建角色（新 id、新目录），不会覆盖已有角色；同名也照样新建，方便对比。
+$('#chExportBtn').onclick = () => {
+  if (state.sel.size) { exportSelected(); return; }
+  Portable.exportBundle('characters', {},
+    '角色信息 + 声纹 / 情绪音频 / 参考图 / 剧照，一起打包。');
+};
+
+$('#chImportBtn').onclick = async () => {
+  try {
+    await Portable.importBundle('characters', () => location.reload());
+  } catch { /* 提示条已经说明原因 */ }
+};
+
+// 分页状态放 URL：在第 5 页刷新浏览器、或从工程页跳回来，还停在第 5 页
+(function bootPage() {
+  const qs = new URLSearchParams(location.search);
+  const cat = qs.get('cat') || '';
+  if (cat) state.cat = cat;
+  state.page = Math.max(1, parseInt(qs.get('page') || '1', 10) || 1);
+  state.per = [30, 60, 120].includes(+qs.get('per')) ? +qs.get('per') : 30;
+})();
+
+loadChars();
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

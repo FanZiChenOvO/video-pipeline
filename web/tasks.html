@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 任务 · 素材与配音流水线</title>
+<link rel="stylesheet" href="/static/common.css?v=3">
+<style>
+  .tk-head { padding: 12px 14px; margin-bottom: 10px; }
+  .tk-head .row { flex-wrap: wrap; gap: 8px; }
+  .tk-head h3 { white-space: nowrap; }
+  .tk-head .input, .tk-head .select { font-size: 12px; padding: 5px 8px; width: auto; }
+  .tk-stat { display: flex; gap: 14px; font-size: 11.5px; color: var(--muted); }
+  .tk-stat b { font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* 消耗条 */
+  .tk-cost { padding: 10px 14px; margin-bottom: 10px; }
+  .tk-cost .row { flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tk-cost [hidden] { display: none !important; }
+  .tk-cost .lbl { font-size: 12px; color: var(--faint); }
+  .tk-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .tk-seg button { border: 0; background: transparent; font-size: 11.5px; color: var(--muted);
+                   padding: 4px 9px; cursor: pointer; border-right: 1px solid var(--line); }
+  .tk-seg button:last-child { border-right: 0; }
+  .tk-seg button:hover { background: #f6f5f1; color: var(--text); }
+  .tk-seg button.on { background: var(--accent); color: #fff; }
+  .tk-cost input[type=date] { font-size: 11.5px; padding: 3px 6px; border: 1px solid var(--line);
+                              border-radius: 6px; background: #fff; color: var(--text);
+                              font-family: inherit; }
+  .tk-sum { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums;
+            letter-spacing: -.3px; color: var(--text); }
+  .tk-sumsub { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .tk-all { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  .tk-days { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+  .tk-days .dh { font-size: 11px; color: var(--faint); margin-bottom: 6px; }
+  .tk-day { display: grid; grid-template-columns: 92px 1fr 74px 96px; gap: 10px;
+            align-items: center; padding: 3px 4px; border-radius: 5px; cursor: pointer;
+            font-size: 11.5px; }
+  .tk-day:hover { background: #f7f6f2; }
+  .tk-day.on { background: #eef4fb; }
+  .tk-day .d { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tk-day .w { color: var(--faint); margin-left: 4px; }
+  .tk-day .barbg { display: block; height: 11px; background: #f2f1ec; border-radius: 3px; overflow: hidden; }
+  .tk-day .bar { display: block; height: 100%; background: linear-gradient(90deg, #7fb2e5, #3f7fc4);
+                 border-radius: 3px; min-width: 2px; }
+  .tk-day .v { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  .tk-day .n { color: var(--faint); font-size: 10.5px; text-align: right; white-space: nowrap; }
+
+  .tk-body { padding: 4px 6px 4px; }
+  table.tk { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.tk th { text-align: left; font-weight: 500; font-size: 11px; color: var(--faint);
+                padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.tk td { padding: 9px 10px; border-bottom: 1px solid #f4f3ef; vertical-align: middle; }
+  table.tk tr:last-child td { border-bottom: 0; }
+  table.tk tr.run td { background: #fbfdff; }
+  table.tk tr.err td { background: #fffafa; }
+
+  .tk-sb { color: var(--accent); font-size: 12.5px; }
+  .tk-sb:hover { text-decoration: underline; }
+  .tk-sbsub { display: block; color: var(--faint); font-size: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .tk-shot { font-size: 11.5px; color: var(--text); white-space: nowrap; }
+  .tk-wf { color: var(--muted); font-size: 11.5px; max-width: 230px; overflow: hidden;
+           text-overflow: ellipsis; white-space: nowrap; }
+  .tk-info { color: var(--muted); font-size: 11.5px; max-width: 320px; }
+  .tk-info.err { color: var(--danger); }
+  .tk-bar { height: 3px; width: 140px; border-radius: 2px; background: #e9e7e0;
+            overflow: hidden; margin-top: 5px; }
+  .tk-bar > i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+  .tk-time { color: var(--faint); font-size: 11px; white-space: nowrap; }
+  .tk-acts { display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
+  .tk-kind { font-size: 10px; color: var(--faint); border: 1px solid var(--line);
+             border-radius: 4px; padding: 0 4px; margin-left: 5px; }
+  .tk-empty { padding: 40px 10px; text-align: center; color: var(--faint); font-size: 12.5px; }
+
+  /* 分页 */
+  .tk-page { display: flex; align-items: center; gap: 8px; padding: 9px 10px 5px;
+             border-top: 1px solid var(--line); margin-top: 4px; flex-wrap: wrap; }
+  .tk-page .cnt { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .tk-page .nums { display: flex; gap: 4px; margin-left: auto; }
+  .tk-page button.pg { min-width: 26px; height: 24px; border: 1px solid var(--line);
+                       background: #fff; border-radius: 6px; font-size: 11.5px; color: var(--muted);
+                       cursor: pointer; padding: 0 6px; }
+  .tk-page button.pg:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .tk-page button.pg.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tk-page button.pg:disabled { opacity: .4; cursor: default; }
+  .tk-page .dot { color: var(--faint); font-size: 11.5px; padding: 0 2px; align-self: center; }
+  .tk-page select { width: 64px; font-size: 11.5px; padding: 3px 4px; }
+
+  /* 看片子 */
+  .tk-mbg { position: fixed; inset: 0; background: rgba(20,20,18,.42); z-index: 200;
+            display: flex; align-items: center; justify-content: center; }
+  .tk-m { background: var(--panel); border-radius: 12px; padding: 14px;
+          width: min(460px, 92vw); box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+  .tk-m h2 { font-size: 14px; margin-bottom: 8px; }
+  .tk-m video { width: 100%; border-radius: 8px; background: #000; max-height: 66vh; }
+  .tk-m .row { justify-content: flex-end; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>任务</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/storyboard">工程</a>
+    <a href="/tasks" class="active">任务</a>
+    <a href="/library">素材库</a>
+    <a href="/ai-library">ai库</a>
+    <a href="/characters">角色库</a>
+    <a href="/settings">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <span class="faint" id="tkClock" style="font-size:11.5px;"></span>
+</header>
+
+<div class="wrap">
+  <div class="panel tk-head">
+    <div class="row">
+      <h3>AI 任务</h3>
+      <div class="tk-stat" id="tkStat"></div>
+      <select class="select" id="tkKind" style="margin-left:auto;">
+        <option value="">全部类型</option>
+        <option value="shot_ai">AI 出画面</option>
+        <option value="tts">配音</option>
+        <option value="workflow_run">工作流</option>
+      </select>
+      <select class="select" id="tkStatus">
+        <option value="">全部状态</option>
+        <option value="open">进行中</option>
+        <option value="ok">已完成</option>
+        <option value="bad">失败 / 取消</option>
+      </select>
+      <input class="input" id="tkQ" placeholder="搜工程名 / 镜头 / 工作流" style="width:190px;">
+      <button class="btn small" id="tkRefresh">刷新</button>
+    </div>
+    <div class="hint" style="margin-top:7px;font-size:11.5px;color:var(--faint);">
+      后台真实状态，3 秒自动刷新。取消只是不再等它；「重新生成」直接拿这条任务存下的参数再跑一条，
+      「改参数」跳到工程里把工作流、素材、提示词都按这次填好。
+    </div>
+  </div>
+
+  <!-- 消耗 -->
+  <div class="panel tk-cost">
+    <div class="row">
+      <span class="lbl">时间</span>
+      <div class="tk-seg" id="tkRange">
+        <button data-r="today">今日</button>
+        <button data-r="yest">昨天</button>
+        <button data-r="7">近 7 天</button>
+        <button data-r="30">近 30 天</button>
+        <button data-r="all">全部</button>
+        <button data-r="custom">自定义</button>
+      </div>
+      <span id="tkCustom" hidden style="display:flex;gap:5px;align-items:center;">
+        <input type="date" id="tkFrom"><span class="lbl">~</span><input type="date" id="tkTo">
+      </span>
+      <div style="margin-left:auto;display:flex;align-items:baseline;gap:10px;">
+        <span class="tk-sum" id="tkCostSum">¥0.00</span>
+        <span class="tk-sumsub" id="tkCostSub"></span>
+        <span class="tk-all" id="tkCostAll"></span>
+        <button class="btn small" id="tkDayToggle">按天看 ▾</button>
+      </div>
+    </div>
+    <div class="tk-days" id="tkDays">
+      <div class="dh">每天的消耗（点一行把筛选和列表都切到那一天）<span id="tkDayMore"></span></div>
+      <div id="tkDayList"></div>
+    </div>
+  </div>
+
+  <div class="panel tk-body" id="tkBody">
+    <div class="tk-empty">读取中…</div>
+  </div>
+</div>
+
+<div id="modalHost"></div>
+
+<script src="/static/promptview.js?v=20261201c"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const OPEN = ['pending', 'submitted', 'running'];
+const CN = {
+  pending: ['待排队', ''], submitted: ['已提交', 'run'], running: ['生成中', 'run'],
+  succeeded: ['已完成', 'ok'], failed: ['失败', 'err'],
+  cancelled: ['已取消', ''], dropped: ['已作废', ''],
+};
+const PHASE = {
+  pending: '排队中', preparing: '准备素材', submitted: '已提交', queued: '排队中',
+  running: '画面生成中', downloading: '下载结果', saving: '入库中', succeeded: '已完成',
+};
+const KIND = { shot_ai: 'AI 出画面', tts_full: '整篇配音', tts_segment: '单段配音', workflow_run: '工作流' };
+const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+let ALL = [];
+let STATS = { days: [], total: { n: 0, ok: 0, failed: 0, cost: 0, avg_day: 0 } };
+let view = { range: 'today', from: '', to: '', page: 1, size: 20 };
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `请求失败 ${res.status}`);
+  return data;
+}
+
+function toast(msg, err) {
+  let el = $('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+  el.className = 'toast' + (err ? ' err' : '');
+  el.textContent = msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.remove(), 2600);
+}
+
+function parseTs(s) {
+  return Date.parse(String(s || '').replace(' ', 'T')) || 0;
+}
+
+function ago(s) {
+  const t = parseTs(s);
+  if (!t) return '';
+  const d = Math.round((Date.now() - t) / 1000);
+  if (d < 60) return '刚刚';
+  if (d < 3600) return Math.floor(d / 60) + ' 分钟前';
+  if (d < 86400) return Math.floor(d / 3600) + ' 小时前';
+  return Math.floor(d / 86400) + ' 天前';
+}
+
+function span(t) {
+  const a = parseTs(t.created_at);
+  const b = parseTs(t.updated_at || t.created_at);
+  if (!a || !b || b < a) return '';
+  const s = Math.round((b - a) / 1000);
+  if (s < 60) return s + ' 秒';
+  return Math.floor(s / 60) + ' 分' + (s % 60 ? ' ' + (s % 60) + ' 秒' : '');
+}
+
+function isOpen(t) { return OPEN.includes(t.status); }
+
+/* ---------------- 日期 ---------------- */
+function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function todayStr() { return ymd(new Date()); }
+function daysAgoStr(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return ymd(d);
+}
+// 当前筛选对应的闭区间；空串表示不限
+function bounds() {
+  switch (view.range) {
+    case 'today': return [todayStr(), todayStr()];
+    case 'yest': return [daysAgoStr(1), daysAgoStr(1)];
+    case '7': return [daysAgoStr(6), todayStr()];
+    case '30': return [daysAgoStr(29), todayStr()];
+    case 'all': return ['', ''];
+    case 'custom': {
+      let a = view.from, b = view.to;
+      if (a && b && a > b) { const t = a; a = b; b = t; }
+      return [a, b];
+    }
+  }
+  return ['', ''];
+}
+function rangeText() {
+  const [a, b] = bounds();
+  if (!a && !b) return '全部时间';
+  if (a && b && a === b) return a;
+  return `${a || '…'} ~ ${b || '…'}`;
+}
+
+/* ---------------- 金额 ---------------- */
+function money(v) {
+  const n = Number(v) || 0;
+  if (n > 0 && n < 0.01) return '<0.01';
+  return n.toFixed(2);
+}
+
+function sumDays() {
+  const [a, b] = bounds();
+  const days = STATS.days.filter(d => (!a || d.date >= a) && (!b || d.date <= b));
+  const out = { n: 0, ok: 0, failed: 0, cost: 0, paid: 0 };
+  days.forEach(d => {
+    out.n += d.n; out.ok += d.ok; out.failed += d.failed; out.cost += d.cost;
+    if (d.cost > 0) out.paid++;
+  });
+  return out;
+}
+
+/* ---------------- 表格 ---------------- */
+function wantKind(t, key) {
+  if (!key) return true;
+  if (key === 'tts') return String(t.kind || '').startsWith('tts');
+  return t.kind === key;
+}
+
+function infoOf(t) {
+  const open = isOpen(t);
+  const pct = Math.max(0, Math.min(100, Math.round(Number(t.progress) || 0)));
+  const r = t.result || {};
+  if (open) {
+    const ph = PHASE[t.phase] || t.status_cn || '进行中';
+    return { text: ph + (pct ? ' · ' + pct + '%' : ''), pct, bad: false };
+  }
+  if (t.status === 'succeeded') {
+    const bits = [];
+    if (t.kind === 'shot_ai' && r.duration) bits.push('出了 ' + Number(r.duration).toFixed(1) + ' 秒');
+    if (t.kind !== 'shot_ai') bits.push('完成');
+    if (t.cost) bits.push('¥' + Number(t.cost).toFixed(2));
+    return { text: bits.join(' · ') || '完成', pct: 100, bad: false };
+  }
+  if (t.status === 'failed') {
+    return { text: '失败：' + String(t.error || '没留下原因').split('\n')[0].slice(0, 140), pct: 0, bad: true };
+  }
+  return { text: (t.status_cn || '') + (t.error ? '：' + String(t.error).slice(0, 120) : ''), pct: 0, bad: false };
+}
+
+function rowsOf(list) {
+  if (!list.length) {
+    const [a, b] = bounds();
+    const when = (a || b) ? `（${rangeText()}）` : '';
+    return `<div class="tk-empty">${esc(when)}没有符合条件的任务</div>`;
+  }
+  const body = list.map(t => {
+    const p = t.payload || {};
+    const r = t.result || {};
+    const open = isOpen(t);
+    const [txt, bcls] = CN[t.status] || [t.status, ''];
+    const info = infoOf(t);
+    const sid = t.storyboard_id || p.sid || '';
+    const shot = p.shot_id || '';
+    const kind = KIND[t.kind] || t.kind || '';
+    const cls = open ? 'run' : (t.status === 'failed' ? 'err' : '');
+
+    const acts = [];
+    if (t.status === 'succeeded' && r.url) {
+      acts.push(`<button class="btn small" data-act="view" data-tid="${esc(t.id)}">看片子</button>`);
+    }
+    // 这条任务留了提示词就能回看：原稿 + 实际提交的那版
+    if (t.prompt) {
+      acts.push(`<button class="btn small" data-act="prompt" data-tid="${esc(t.id)}"
+        title="看这一条用的两版提示词：你写的原稿 + 实际提交的那版">提示词</button>`);
+    }
+    if (open) {
+      acts.push(`<button class="btn small danger" data-act="cancel" data-tid="${esc(t.id)}">取消</button>`);
+    } else if (t.kind === 'shot_ai') {
+      acts.push(`<button class="btn small primary" data-act="rerun" data-tid="${esc(t.id)}"
+        title="用这条任务存下的参数再跑一条（会再扣一次费）">重新生成</button>`);
+      acts.push(`<button class="btn small" data-act="edit" data-tid="${esc(t.id)}"
+        title="跳到工程，把工作流、参数、素材、提示词都按这次填好">改参数</button>`);
+    }
+    if (sid) acts.push(`<a class="btn small" href="/storyboard?sid=${encodeURIComponent(sid)}">工程</a>`);
+
+    return `<tr class="${cls}">
+      <td><span class="badge ${bcls}">${esc(txt)}</span></td>
+      <td>
+        ${sid ? `<a class="tk-sb" href="/storyboard?sid=${encodeURIComponent(sid)}"
+          title="打开这个工程">${esc(t.sb_title || sid)}</a>
+          <span class="tk-sbsub">${esc(sid)}</span>` : `<span class="faint">${esc(t.label || '—')}</span>`}
+      </td>
+      <td class="tk-shot mono">${esc(shot || (t.segment_index !== null && t.segment_index !== undefined ? 'seg' + (Number(t.segment_index) + 1) : '—'))}</td>
+      <td><div class="tk-wf" title="${esc(p.workflow_title || '')}">${esc(p.workflow_title || '—')}</div>
+          <span class="tk-kind">${esc(kind)}</span></td>
+      <td><div class="tk-info ${info.bad ? 'err' : ''}" title="${esc(t.error || '')}">${esc(info.text)}</div>
+          ${open ? `<div class="tk-bar"><i style="width:${Math.max(3, info.pct)}%"></i></div>` : ''}</td>
+      <td class="tk-time">${esc(ago(t.created_at))}<br>${esc(open ? '' : span(t))}</td>
+      <td><div class="tk-acts">${acts.join('')}</div></td>
+    </tr>`;
+  }).join('');
+  return `<table class="tk">
+    <thead><tr>
+      <th style="width:78px;">状态</th><th style="width:190px;">工程</th>
+      <th style="width:78px;">镜头</th><th style="width:250px;">工作流</th>
+      <th>进度 / 结果</th><th style="width:96px;">时间</th><th style="width:346px;"></th>
+    </tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/* ---------------- 分页 ---------------- */
+function pageBar(total, pages) {
+  const p = view.page;
+  const nums = [];
+  const push = n => nums.push(n);
+  // 1 … p-1 p p+1 … last
+  const want = new Set([1, pages, p, p - 1, p + 1, p - 2, p + 2]);
+  const list = [...want].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  let prev = 0;
+  list.forEach(n => {
+    if (prev && n - prev > 1) nums.push('…');
+    nums.push(n);
+    prev = n;
+  });
+  const html = nums.map(n => (n === '…'
+    ? `<span class="dot">…</span>`
+    : `<button class="pg ${n === p ? 'on' : ''}" data-pg="${n}">${n}</button>`)).join('');
+  const from = total ? (p - 1) * view.size + 1 : 0;
+  const to = Math.min(total, p * view.size);
+  return `<div class="tk-page">
+    <span class="cnt">共 ${total} 条 · 第 ${from}-${to} 条 · 第 ${p}/${pages} 页</span>
+    <span class="cnt">每页</span>
+    <select class="select" id="tkSize">
+      ${[20, 50, 100].map(n => `<option value="${n}" ${n === view.size ? 'selected' : ''}>${n}</option>`).join('')}
+    </select>
+    <div class="nums">
+      <button class="pg" data-pg="${p - 1}" ${p <= 1 ? 'disabled' : ''}>上一页</button>
+      ${html}
+      <button class="pg" data-pg="${p + 1}" ${p >= pages ? 'disabled' : ''}>下一页</button>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 消耗面板 ---------------- */
+function renderCost() {
+  const s = sumDays();
+  $('#tkCostSum').textContent = '¥' + money(s.cost);
+  const paidDays = s.paid;
+  $('#tkCostSub').innerHTML = `${esc(rangeText())} · ${s.n} 条提交 · ${s.ok} 条成功`
+    + (s.failed ? ` · ${s.failed} 条失败` : '')
+    + (paidDays > 1 ? ` · 日均 ¥${money(s.cost / paidDays)}（${paidDays} 天有消耗）` : '');
+  $('#tkCostAll').textContent = '全部累计 ¥' + money(STATS.total.cost);
+
+  const days = STATS.days.slice(0, 30);
+  $('#tkDayMore').textContent = STATS.days.length > 30
+    ? `（共 ${STATS.days.length} 天，只列最近 30 天）` : '';
+  const max = Math.max(0.01, ...days.map(d => d.cost));
+  const [a, b] = bounds();
+  $('#tkDayList').innerHTML = days.length ? days.map(d => {
+    const dt = new Date(d.date + 'T00:00:00');
+    const on = (a && b && a === b && a === d.date) ? 'on' : '';
+    const w = Math.max(1.5, (d.cost / max) * 100);
+    return `<div class="tk-day ${on}" data-day="${d.date}" title="点一下只看这一天">
+      <span class="d">${esc(d.date.slice(5))}<span class="w">${WD[dt.getDay()] || ''}</span></span>
+      <span class="barbg"><span class="bar" style="width:${w}%"></span></span>
+      <span class="v">¥${money(d.cost)}</span>
+      <span class="n">${d.ok}/${d.n} 条</span>
+    </div>`;
+  }).join('') : `<div class="faint" style="font-size:11.5px;">还没有任务</div>`;
+}
+
+/* ---------------- 渲染 ---------------- */
+function currentList() {
+  const kind = $('#tkKind').value;
+  const st = $('#tkStatus').value;
+  const q = $('#tkQ').value.trim().toLowerCase();
+
+  return ALL.filter(t => {
+    if (!wantKind(t, kind)) return false;
+    if (st === 'open' && !isOpen(t)) return false;
+    if (st === 'ok' && t.status !== 'succeeded') return false;
+    if (st === 'bad' && !['failed', 'cancelled', 'dropped'].includes(t.status)) return false;
+    if (!q) return true;
+    const hay = [t.sb_title, t.storyboard_id, (t.payload || {}).shot_id,
+                 (t.payload || {}).workflow_title, t.label, t.error].join(' ').toLowerCase();
+    return hay.includes(q);
+  }).sort((a, b) => {
+    const ao = isOpen(a) ? 0 : 1, bo = isOpen(b) ? 0 : 1;
+    if (ao !== bo) return ao - bo;
+    return parseTs(b.created_at) - parseTs(a.created_at);
+  });
+}
+
+function render() {
+  const list = currentList();
+  const pages = Math.max(1, Math.ceil(list.length / view.size));
+  if (view.page > pages) view.page = pages;
+  if (view.page < 1) view.page = 1;
+  const slice = list.slice((view.page - 1) * view.size, view.page * view.size);
+
+  $('#tkBody').innerHTML = rowsOf(slice) + (list.length ? pageBar(list.length, pages) : '');
+  renderCost();
+
+  // 顶部统计用「全部历史」的口径，不受日期筛选影响
+  const c = STATS.counts || {};
+  const totalN = Object.values(c).reduce((x, y) => x + y, 0);
+  const todayN = (STATS.days.find(d => d.date === todayStr()) || {}).n || 0;
+  // 并行口径：cap 是后台同时能跑几条（平台并发额度），busy 是此刻真占着名额的
+  const cap = (STATS.worker || {}).concurrency || 5;
+  const busy = (STATS.worker || {}).busy || 0;
+  const queued = (c.pending || 0) + (c.submitted || 0);
+  $('#tkStat').innerHTML = `<span>在跑 <b>${busy}</b>/${cap}</span>
+    <span>排队 <b>${queued}</b></span>
+    <span>今日 <b>${todayN}</b></span>
+    <span>失败 <b>${c.failed || 0}</b></span>
+    <span>共 <b>${totalN}</b></span>`;
+  $('#tkClock').textContent = '更新于 ' + new Date().toLocaleTimeString();
+
+  // 同步时间选择器 UI
+  [...$('#tkRange').children].forEach(b => b.classList.toggle('on', b.dataset.r === view.range));
+  $('#tkCustom').hidden = view.range !== 'custom';
+  $('#tkFrom').value = view.from;
+  $('#tkTo').value = view.to;
+  $('#tkDayToggle').textContent = $('#tkDays').hidden ? '按天看 ▾' : '收起 ▴';
+}
+
+async function load() {
+  const [a, b] = bounds();
+  const qs = new URLSearchParams({ limit: '500' });
+  if (a) qs.set('start', a);
+  if (b) qs.set('end', b);
+  try {
+    const [d, st] = await Promise.all([
+      api('/api/tasks?' + qs.toString()),
+      api('/api/tasks/stats'),
+    ]);
+    ALL = d.items || [];
+    STATS = st;
+    STATS.counts = d.counts || {};
+    STATS.worker = d.worker || {};
+    render();
+  } catch (e) {
+    $('#tkBody').innerHTML = `<div class="tk-empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+
+/* ---------------- 交互 ---------------- */
+$('#tkRange').addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]');
+  if (!b) return;
+  view.range = b.dataset.r;
+  view.page = 1;
+  if (view.range === 'custom' && !view.from) { view.from = view.to = todayStr(); }
+  if (view.range === 'custom' && view.from === view.to) {
+    // 已选好单日就直接查
+  }
+  load();
+});
+$('#tkFrom').onchange = $('#tkTo').onchange = () => {
+  view.from = $('#tkFrom').value;
+  view.to = $('#tkTo').value;
+  view.range = 'custom';
+  view.page = 1;
+  load();
+};
+$('#tkDayToggle').onclick = () => {
+  $('#tkDays').hidden = !$('#tkDays').hidden;
+  localStorage.setItem('tk_days_open', $('#tkDays').hidden ? '0' : '1');
+  render();
+};
+$('#tkDayList').addEventListener('click', e => {
+  const row = e.target.closest('[data-day]');
+  if (!row) return;
+  view.range = 'custom';
+  view.from = view.to = row.dataset.day;
+  view.page = 1;
+  load();
+});
+$('#tkBody').addEventListener('click', async e => {
+  const pg = e.target.closest('[data-pg]');
+  if (pg) {
+    const n = Number(pg.dataset.pg);
+    if (n >= 1) { view.page = n; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    return;
+  }
+  if (e.target.id === 'tkSize') return;
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const t = ALL.find(x => x.id === b.dataset.tid);
+  if (!t) return;
+  if (b.dataset.act === 'cancel') return cancelTask(t);
+  if (b.dataset.act === 'prompt') return showPrompt(t);
+  if (b.dataset.act === 'rerun') return rerunTask(t);
+  if (b.dataset.act === 'edit') return editTask(t);
+  if (b.dataset.act === 'view') return openVideo((t.result || {}).url, (t.payload || {}).workflow_title || '成片');
+});
+$('#tkBody').addEventListener('change', e => {
+  if (e.target.id === 'tkSize') {
+    view.size = Number(e.target.value) || 20;
+    view.page = 1;
+    render();
+  }
+});
+
+function openVideo(url, title) {
+  const host = $('#modalHost');
+  host.innerHTML = `<div class="tk-mbg" id="tkMbg"><div class="tk-m">
+    <h2>${esc(title || '成片预览')}</h2>
+    <video src="${esc(url)}" controls autoplay playsinline></video>
+    <div class="row"><button class="btn" id="tkMClose">关闭</button></div>
+  </div></div>`;
+  const close = () => (host.innerHTML = '');
+  $('#tkMClose').onclick = close;
+  $('#tkMbg').onclick = e => { if (e.target.id === 'tkMbg') close(); };
+}
+
+async function cancelTask(t) {
+  try {
+    const r = await api(`/api/tasks/${t.id}/cancel`, { method: 'POST' });
+    toast(r.msg || '已取消', !r.ok);
+    await load();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function rerunTask(t) {
+  const p = t.payload || {};
+  if (!confirm(`用「${p.workflow_title || '上次的工作流'}」的参数给 ${p.shot_id || '这一镜'} 再生成一条？\n\n`
+    + `会再扣一次费；要改参数就点「改参数」。`)) return;
+  try {
+    await api(`/api/tasks/${t.id}/rerun`, { method: 'POST' });
+    toast('已按原参数重新提交');
+    await load();
+  } catch (e) { toast(e.message, true); }
+}
+
+// 两版提示词对照：抽卡不满意时，先看清是原话没说清、还是 AI 优化写歪了
+function showPrompt(t) {
+  const p = t.payload || {};
+  const pr = t.prompt || {};
+  const who = p.shot_id || '';
+  const when = String(t.created_at || '').slice(5, 16);
+  window.PromptView.show({
+    title: '这条任务用的提示词',
+    subtitle: [t.sb_title || '', who, p.workflow_title || '', when].filter(Boolean).join(' · '),
+    orig: pr.orig || '',
+    used: pr.used || '',
+    onUseOrig: () => editTask(t, true),
+    onUseUsed: () => editTask(t, false),
+  });
+}
+
+function editTask(t, preferOrig) {
+  const p = t.payload || {};
+  const sid = t.storyboard_id || p.sid || '';
+  const shot = p.shot_id || '';
+  if (!sid || !shot) return toast('这条任务没记镜头，只能用「重新生成」', true);
+  location.href = `/storyboard?sid=${encodeURIComponent(sid)}&ai=${encodeURIComponent(shot)}`
+    + `&task=${encodeURIComponent(t.id)}` + (preferOrig ? '&use=orig' : '');
+}
+
+['#tkKind', '#tkStatus'].forEach(s => $(s).onchange = () => { view.page = 1; render(); });
+$('#tkQ').oninput = () => { view.page = 1; render(); };
+$('#tkRefresh').onclick = () => load();
+
+if (localStorage.getItem('tk_days_open') === '0') $('#tkDays').hidden = true;
+load();
+setInterval(() => { if (document.visibilityState === 'visible') load(); }, 3000);
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

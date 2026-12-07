@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上传素材 · 素材库</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .wrap { max-width: 1760px; }
+
+  /* ---------- 上传区 ---------- */
+  .drop { border: 2px dashed var(--line2); border-radius: 12px; background: var(--panel);
+          padding: 40px 20px; text-align: center; cursor: pointer; transition: .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-bg); }
+  .drop .big { font-size: 15px; margin-bottom: 6px; }
+  .drop .sub { font-size: 12px; color: var(--faint); }
+  .cat-pick { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .cat-pick .lb { font-size: 12px; color: var(--muted); }
+
+  .prog { height: 4px; background: #eeede7; border-radius: 3px; overflow: hidden; margin-top: 14px; display: none; }
+  .prog > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+  /* ---------- 编辑器 ---------- */
+  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+  /* display:grid 会盖掉 [hidden]，入库后编辑器要靠这句才真的收起来 */
+  .editor[hidden] { display: none; }
+  .editor .left { padding: 14px; }
+  video#vid { width: 100%; max-height: 46vh; background: #111; border-radius: 8px; display: block; }
+  .vid-name { font-size: 12px; color: var(--muted); margin: 10px 0 8px; display: flex; gap: 8px; align-items: center; }
+
+  .tl { margin-top: 10px; user-select: none; }
+  .strip-box { position: relative; border-radius: 6px; overflow: hidden; background: #1b1b19; cursor: pointer; }
+  canvas#strip { display: block; width: 100%; height: 56px; }
+  .track { position: relative; height: 26px; margin-top: 6px; }
+  .track .rail { position: absolute; left: 0; right: 0; top: 10px; height: 6px;
+                 background: #e6e5df; border-radius: 3px; }
+  .track .sel { position: absolute; top: 8px; height: 10px; background: rgba(24,95,165,.28);
+                border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+  .track .h { position: absolute; top: 0; width: 12px; height: 26px; margin-left: -6px;
+              background: var(--accent); border-radius: 3px; cursor: ew-resize; }
+  .track .h::after { content: ""; position: absolute; left: 5px; top: 7px; width: 2px; height: 12px;
+                     background: rgba(255,255,255,.85); border-radius: 1px; }
+  .track .ph { position: absolute; top: -6px; width: 2px; height: 38px; background: #c0392b;
+               margin-left: -1px; pointer-events: none; }
+  /* 自动切段给出的镜头切换点：只是参考线，不挡拖动 */
+  #cutLayer { position: absolute; inset: 0; pointer-events: none; }
+  #cutLayer i { position: absolute; top: 1px; width: 1px; height: 24px; background: #d97706;
+                opacity: .75; }
+  .acts select { padding: 4px 6px; border: 1px solid var(--line2); border-radius: 6px;
+                 font: inherit; font-size: 12px; background: var(--panel); color: var(--text); }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint);
+           margin-top: 2px; }
+
+  /* ---------- 细节条（逐帧） ---------- */
+  .zoom { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .zoom .zt { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--faint);
+              margin-bottom: 6px; }
+  .zoom .zt b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .zoom .zt .sp { margin-left: auto; }
+  .zoom .zt .hint2 { color: var(--faint); }
+  .zstrip { position: relative; height: 92px; border-radius: 6px; overflow: hidden;
+            background: #1b1b19; cursor: crosshair; user-select: none; touch-action: none; }
+  .zstrip img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .zstrip .zdim { position: absolute; top: 0; bottom: 0; background: rgba(0,0,0,.5);
+                  pointer-events: none; }
+  .zstrip .zh { position: absolute; top: 0; bottom: 0; width: 13px; margin-left: -6px;
+                background: var(--accent); cursor: ew-resize; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+  .zstrip .zh::after { content: ""; position: absolute; left: 5px; top: 50%; width: 3px; height: 18px;
+                       margin-top: -9px; background: rgba(255,255,255,.9); border-radius: 2px; }
+  .zstrip .zp { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+                background: #e04a3a; pointer-events: none; }
+  .zstrip .zloading { position: absolute; inset: 0; display: grid; place-items: center;
+                      color: #cfcec6; font-size: 11px; background: rgba(27,27,25,.55); }
+
+  .nums { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .nums .it { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+  .nums input { width: 84px; padding: 5px 8px; border: 1px solid var(--line2); border-radius: 7px;
+                font: inherit; font-size: 12px; text-align: right; background: var(--panel);
+                font-variant-numeric: tabular-nums; }
+  .stepb { width: 24px; height: 26px; padding: 0; border: 1px solid var(--line2); border-radius: 6px;
+           background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1;
+           cursor: pointer; font-family: inherit; }
+  .stepb:hover { border-color: var(--accent); color: var(--accent); }
+  .stepb:active { background: var(--accent-bg); }
+  .fr { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+  .acts { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .hint { font-size: 11px; color: var(--faint); line-height: 1.6; margin-top: 8px; }
+
+  /* ---------- 右侧列表 ---------- */
+  .side { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 76px;
+          max-height: calc(100vh - 96px); overflow: auto; }
+  .side .head { display: flex; align-items: center; justify-content: space-between;
+                font-size: 12px; color: var(--muted); padding: 0 2px; }
+
+  .item { padding: 10px 11px; }
+  .item.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+  .item .editing { font-size: 10px; color: var(--accent); background: var(--accent-bg);
+                   padding: 1px 6px; border-radius: 999px; flex: none; }
+  .item .top { display: flex; align-items: center; gap: 8px; }
+  .item .no { width: 18px; height: 18px; border-radius: 50%; background: var(--accent-bg);
+              color: var(--accent); font-size: 11px; display: grid; place-items: center; flex: none; }
+  .item .tm { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .item .del { margin-left: auto; border: 0; background: none; color: var(--faint); cursor: pointer;
+               font-size: 14px; line-height: 1; padding: 2px 4px; }
+  .item .del:hover { color: var(--danger); }
+  .item .sum { font-size: 12px; margin: 6px 0 2px; color: var(--text); line-height: 1.5;
+               min-height: 18px; }
+  .item .sum.empty { color: var(--faint); }
+
+  .axe { margin-top: 8px; }
+  .axe .t { font-size: 10px; color: var(--faint); margin-bottom: 3px; letter-spacing: .5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips .tag { font-size: 11px; padding: 2px 7px; }
+  .chips .tag.risk.on { background: var(--danger-bg); color: var(--danger); }
+  .chips .add { border: 1px dashed var(--line2); background: none; color: var(--faint);
+                border-radius: 999px; font-size: 11px; padding: 2px 7px; cursor: pointer;
+                font-family: inherit; }
+  .chips .add:hover { border-color: var(--accent); color: var(--accent); }
+
+  .item .note { width: 100%; margin-top: 8px; font-size: 12px; padding: 5px 8px;
+                border: 1px solid var(--line); border-radius: 7px; font-family: inherit;
+                resize: vertical; min-height: 30px; background: #fdfdfc; }
+
+  .foot { display: flex; gap: 8px; align-items: center; padding-top: 4px; }
+  .foot .grow { flex: 1; }
+  .ok-box { padding: 16px; text-align: center; }
+  .ok-box .big { font-size: 15px; color: var(--ok); margin-bottom: 6px; }
+  .ok-box .sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.7; }
+  .ok-box .done-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  /* ---------- 从分镜过来：标完回填那一镜 ---------- */
+  .applybar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+              padding: 9px 12px; border: 1px solid #bfe3d2; border-radius: 9px;
+              background: #effaf4; font-size: 12.5px; color: #1c6a51; line-height: 1.6; }
+  .applybar .ic { flex: none; font-size: 14px; }
+  .applybar b { font-weight: 600; }
+  .applybar .go { margin-left: auto; flex: none; font-size: 12px; color: #1c6a51;
+                  text-decoration: none; border-bottom: 1px solid rgba(28,106,81,.35); }
+  .applybar .go:hover { border-bottom-color: #1c6a51; }
+
+  .done-list { text-align: left; margin: 4px 0 14px; display: flex; flex-direction: column; gap: 8px; }
+  .done-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+              border: 1px solid var(--line); border-radius: 9px; background: #fdfdfc; }
+  .done-row .no { width: 18px; height: 18px; border-radius: 50%; background: var(--accent-bg);
+                  color: var(--accent); font-size: 11px; display: grid; place-items: center; flex: none; }
+  .done-row .tm { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  .done-row .sm { font-size: 12px; color: var(--text); overflow: hidden;
+                  text-overflow: ellipsis; white-space: nowrap; }
+  .done-row .bd { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+  .done-row .btn { margin-left: auto; flex: none; font-size: 11.5px; padding: 3px 10px; }
+  .done-row .btn:disabled { opacity: .6; cursor: default; }
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>上传素材</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/storyboard">工程</a>
+    <a href="/library" class="active">素材库</a>
+    <a href="/ai-library">ai库</a>
+    <a href="/characters">角色库</a>
+    <a href="/settings">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn small" id="btnTagAdmin">分类管理</button>
+  <a class="btn small" href="/library">← 回素材库</a>
+</header>
+
+<div class="wrap">
+
+  <!-- 从分镜「上传素材」过来的：标完把其中一段回填到那一镜 -->
+  <div class="applybar" id="applyBar" hidden>
+    <span class="ic">✂</span>
+    <span id="applyBarTx"></span>
+    <a class="go" id="applyBack" href="#">回分镜 →</a>
+  </div>
+
+  <!-- 上传 -->
+  <div id="upPanel">
+    <div class="cat-pick">
+      <span class="lb">归到哪个品类：</span>
+      <div class="chips" id="catChips"></div>
+    </div>
+    <div class="drop" id="drop">
+      <div class="big">把视频拖进来，或点这里选文件</div>
+      <div class="sub">mp4 / mov / mkv 都行。原片不会被切，只登记时间码</div>
+      <div class="prog" id="prog"><i></i></div>
+    </div>
+    <input type="file" id="fileInp" accept="video/*" hidden>
+  </div>
+
+  <!-- 标注 -->
+  <div class="editor" id="editor" hidden>
+    <div class="panel left">
+      <video id="vid" preload="auto" playsinline muted></video>
+      <div class="vid-name">
+        <span id="srcName"></span>
+        <span class="badge" id="srcMeta"></span>
+      </div>
+
+      <div class="tl">
+        <div class="strip-box" id="stripBox"><canvas id="strip" height="56"></canvas></div>
+        <div class="track" id="track">
+          <div class="rail"></div>
+          <div class="sel" id="sel"></div>
+          <div class="h" id="hL"></div>
+          <div class="h" id="hR"></div>
+          <div class="ph" id="ph"></div>
+          <div id="cutLayer"></div>
+        </div>
+        <div class="ticks"><span>0:00</span><span id="tickEnd">0:00</span></div>
+      </div>
+
+      <div class="zoom">
+        <div class="zt">
+          <span>细节条 · 窗口 <b id="zSpan">0.60</b>s · 每格 <b id="zStep">0.033</b>s（<b id="zCell">1 帧</b>）</span>
+          <span style="margin-left:auto;display:flex;gap:4px;flex:none">
+            <button class="btn small" id="btnPanL" title="窗口往前挪">◀</button>
+            <button class="btn small" id="btnPanR" title="窗口往后挪">▶</button>
+            <button class="btn small" id="btnWhole">看整段</button>
+          </span>
+        </div>
+        <div class="zt" style="margin-top:-4px">
+          <span class="hint2">← → 逐帧移动 · Shift 十帧 · I 定入点 · O 定出点 · 滚轮微调</span>
+        </div>
+        <div class="zstrip" id="zstrip">
+          <img id="zimg" alt="">
+          <div class="zdim" id="zDimL"></div>
+          <div class="zdim" id="zDimR"></div>
+          <div class="zh" id="zhL"></div>
+          <div class="zh" id="zhR"></div>
+          <div class="zp" id="zp"></div>
+          <div class="zloading" id="zLoad">取帧中…</div>
+        </div>
+        <div class="ticks"><span id="zStart">0.00s</span><span id="zEnd">1.50s</span></div>
+      </div>
+
+      <div class="nums">
+        <div class="it"><span>入点</span>
+          <button class="stepb" data-step="in:-1" title="退 1 帧（Shift 十帧）">−</button>
+          <input id="inNum" type="number" step="0.0333" min="0">
+          <button class="stepb" data-step="in:1" title="进 1 帧">+</button>
+          <span class="fr" id="inFrame">帧 0</span>
+        </div>
+        <div class="it"><span>出点</span>
+          <button class="stepb" data-step="out:-1" title="退 1 帧">−</button>
+          <input id="outNum" type="number" step="0.0333" min="0">
+          <button class="stepb" data-step="out:1" title="进 1 帧">+</button>
+          <span class="fr" id="outFrame">帧 0</span>
+        </div>
+        <div class="it">时长 <b id="durNum">0.00</b>s<span class="fr" id="durFrame"></span></div>
+      </div>
+
+      <div class="acts">
+        <button class="btn" id="btnPlay">▶ 预览这段</button>
+        <label class="it" style="display:flex;gap:5px;align-items:center;font-size:12px;color:var(--muted)">
+          <input type="checkbox" id="loop" checked> 循环
+        </label>
+        <label class="it" style="display:flex;gap:5px;align-items:center;font-size:12px;color:var(--muted)">
+          <input type="checkbox" id="sound"> 声音
+        </label>
+        <button class="btn primary" id="btnAdd">+ 加入待入库列表</button>
+        <span id="autoWrap" style="display:flex;gap:6px;align-items:center">
+          <button class="btn" id="btnAuto"
+            title="按画面切换点自动切成一段一段，切完逐段核对标签再入库">✂ 自动切段</button>
+          <select id="autoSens" title="灵敏：切得更碎；保守：只在大幅切换处切">
+            <option value="0.22">灵敏</option>
+            <option value="0.32" selected>标准</option>
+            <option value="0.45">保守</option>
+          </select>
+        </span>
+        <span class="fr" id="autoMsg"></span>
+        <button class="btn small" id="btnBack" style="margin-left:auto">换一个视频</button>
+      </div>
+      <div class="hint" id="actsHint">
+        拖动蓝色两个把手定入点/出点，或在上面点一下再微调数字。同一段原片可以标很多段，
+        标完一段点「加入」，接着标下一段。
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="head">
+        <span id="sideTitle">待入库 <b id="itemCount">0</b> 段</span>
+        <span id="sideTitleEdit" hidden>修改这一段</span>
+        <a href="#" id="clearAll" style="font-size:11px">清空</a>
+      </div>
+      <div class="hint" id="sideHint" style="margin:-2px 0 8px">点某一段，左边时间轴会还原它的入点出点，可直接重拖</div>
+
+      <div id="editBox" hidden>
+        <div class="fld" style="margin-bottom:10px">
+          <label>素材名</label>
+          <input class="input" id="editName" placeholder="给这条素材起个名字">
+        </div>
+        <div class="hint" style="margin:0 0 10px;line-height:1.8">
+          首尾带进了别的镜头？在左边把入点/出点把手往里收，或用数字旁的 −／+，
+          <b>一格就是一帧</b>。改完点下面「保存并重抽图」。
+        </div>
+      </div>
+
+      <div id="items"></div>
+      <div class="foot">
+        <button class="btn primary grow" id="btnSubmit" disabled>全部入库</button>
+      </div>
+      <div class="hint" id="sideFoot">入库后会自动抽封面帧、场景帧和 1 秒 1 帧的胶片条，大约几秒钟。</div>
+    </div>
+  </div>
+
+  <!-- 完成 -->
+  <div class="panel" id="donePanel" hidden>
+    <div class="ok-box">
+      <div class="big">已入库 <b id="doneN">0</b> 段素材</div>
+      <div class="sub" id="doneSub"></div>
+      <div class="done-list" id="doneList"></div>
+      <div class="done-acts">
+        <button class="btn primary" id="btnNextVid" title="回去选下一个原片，品类不变">处理下一个视频</button>
+        <button class="btn" id="btnMore">继续标这个视频里剩下的</button>
+        <a class="btn" id="btnDoneLib" href="/library">去素材库看看</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/tagadmin.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmt10 = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:` +
+  `${(s % 60).toFixed(2).padStart(5, "0")}`;
+
+let S = {
+  cats: [], cat: "", tags: [], axes: [],
+  src: null, dur: 0, tIn: 0, tOut: 0, items: [], active: -1, drag: null,
+  cuts: [],           // 自动切段给出的镜头切换点，只画在轨道上当参考
+  edit: null,          // 非空表示在「重新编辑某条已有素材」，保存时写回这条
+  back: "",            // 存一下从素材库过来时的筛选条件，保存/取消后原路返回
+  apply: { sid: "", shot: "" },   // 非空表示从分镜「上传素材」过来，标完要回填那一镜
+  backfilling: false,
+};
+
+// ---------------------------------------------------------------- 初始化
+async function boot() {
+  const r = await (await fetch("/api/library/stats")).json();
+  S.cats = r.categories || [];
+  const qs = new URLSearchParams(location.search);
+  S.cat = qs.get("cat") || (S.cats[0] || {}).id || "";
+  const t = await (await fetch("/api/library/tags")).json();
+  S.tags = t.tags || [];
+  S.axes = t.axes || [];
+  renderCats();
+
+  // 从素材库点「标」过来的：直接打开已有的原片，不用重传
+  const srcId = qs.get("src");
+  const clipId = qs.get("clip");
+  S.back = qs.get("back") || "/library";
+  if (!S.back.startsWith("/") || S.back.startsWith("//")) S.back = "/library";   // 只允许站内路径
+
+  // 从分镜「上传素材」过来的：这是一段没裁过的长原片，标完要回填到那一镜
+  const aSid = (qs.get("apply_sid") || "").trim();
+  const aShot = (qs.get("apply_shot") || "").trim();
+  if (aSid && aShot) {
+    S.apply = { sid: aSid, shot: aShot };
+    $("#applyBar").hidden = false;
+    $("#applyBarTx").innerHTML = `正在给 <b>${esc(aShot)}</b> 标素材：拖入点出点切出要用的那一段，`
+      + `打完标签点「全部入库」，再选一段回填到这一镜。`;
+    $("#applyBack").href = `/storyboard?sid=${encodeURIComponent(aSid)}&shot=${encodeURIComponent(aShot)}`;
+    // 完成面板里也别把人带去素材库，直接回分镜看那一镜
+    $("#btnDoneLib").textContent = "回分镜";
+    $("#btnDoneLib").href = $("#applyBack").href;
+  }
+
+  if (clipId) {
+    // 重新编辑某条已有素材：还原它的入出点、标签、名字
+    const cr = await fetch(`/api/clips/${clipId}`);
+    if (!cr.ok) { alert("这条素材不存在，可能已被删除"); }
+    else {
+      const clip = await cr.json();
+      const list = await (await fetch("/api/sources")).json();
+      const s = (list.sources || []).find(x => x.id === clip.source_id);
+      if (s) { S.cat = s.category_id; renderCats(); openEditor(s, clip); }
+      else alert("这条素材的原片找不到了");
+    }
+    return;
+  }
+  if (srcId) {
+    const list = await (await fetch("/api/sources")).json();
+    const s = (list.sources || []).find(x => x.id === srcId);
+    if (s) { S.cat = s.category_id; renderCats(); openEditor(s); }
+  }
+}
+
+function renderCats() {
+  $("#catChips").innerHTML = S.cats.map(c =>
+    `<span class="tag ${c.id === S.cat ? "on" : ""}" data-cat="${c.id}">${esc(c.name)}</span>`).join("");
+  $("#catChips").querySelectorAll(".tag").forEach(el => el.onclick = () => {
+    if (S.src) return alert("已经上传了原片，品类跟原片走。要换品类请换一个视频。");
+    S.cat = el.dataset.cat; renderCats();
+  });
+}
+
+// ---------------------------------------------------------------- 上传
+// 选文件用一个真在 DOM 里的 input：临时 createElement 出来的 input 在部分
+// 浏览器里点不出系统对话框，"处理下一个视频"就变成「回到上传页但没东西弹」。
+$("#fileInp").onchange = () => {
+  const f = $("#fileInp").files[0];
+  $("#fileInp").value = "";        // 清空，连着选同一个文件也能再触发 change
+  if (f) upload(f);
+};
+
+function pickVideo() {
+  $("#fileInp").click();           // 点了就弹系统选文件窗口，选完直接进编辑页
+}
+
+$("#drop").onclick = () => pickVideo();
+["dragenter", "dragover"].forEach(ev => $("#drop").addEventListener(ev, e => {
+  e.preventDefault(); $("#drop").classList.add("over");
+}));
+["dragleave", "drop"].forEach(ev => $("#drop").addEventListener(ev, e => {
+  e.preventDefault(); $("#drop").classList.remove("over");
+}));
+$("#drop").addEventListener("drop", e => {
+  const f = e.dataTransfer.files[0];
+  if (f) upload(f);
+});
+
+function upload(file) {
+  const fd = new FormData();
+  fd.append("file", file);
+  $("#prog").style.display = "block";
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", `/api/sources?category_id=${encodeURIComponent(S.cat)}`);
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) $("#prog").firstElementChild.style.width = (e.loaded / e.total * 100) + "%";
+  };
+  xhr.onload = async () => {
+    $("#prog").style.display = "none";
+    $("#prog").firstElementChild.style.width = "0";
+    if (xhr.status !== 200) { alert("上传失败：" + xhr.responseText); return; }
+    const r = JSON.parse(xhr.responseText);
+    await openEditor(r.source);
+    // 传完直接按画面切换点切好，省掉一次点「自动切段」：
+    // 入库的就是片段，原片只当底片留着，素材库里不再单列一层
+    if (!S.edit && S.dur >= 4) runAutoCut({ silent: true });
+  };
+  xhr.onerror = () => { $("#prog").style.display = "none"; alert("上传失败，检查服务是否在跑"); };
+  xhr.send(fd);
+}
+
+// ---------------------------------------------------------------- 编辑器
+async function openEditor(src, clip) {
+  S.edit = clip || null;
+  S.src = src; S.dur = src.duration || 0; S.tIn = 0; S.tOut = S.dur; S.items = [];
+  S.cuts = [];
+  S.active = -1;
+  S.fps = src.fps && src.fps > 1 ? src.fps : 30;
+  ZW.whole = false; ZW.center = 0; ZW.key = "";
+  $("#upPanel").hidden = true; $("#donePanel").hidden = true; $("#editor").hidden = false;
+  $("#srcName").textContent = clip ? `${clip.name || "未命名"}  ·  原片 ${src.name}` : src.name;
+  $("#srcMeta").textContent = `${src.width}×${src.height} · ${src.fps || "?"}fps · ` +
+    `${src.duration.toFixed(1)}s` + (src.acodec ? "" : " · 无音轨");
+  $("#tickEnd").textContent = fmt(S.dur);
+  $("#outNum").max = S.dur; $("#inNum").max = S.dur;
+  $("#inNum").step = ONE().toFixed(4); $("#outNum").step = ONE().toFixed(4);
+  $("#editName").value = clip ? (clip.name || "") : "";
+  applyMode();
+  renderItems(); refreshZoom(true);
+
+  const v = $("#vid");
+  v.src = src.url;
+  await new Promise(res => { v.onloadedmetadata = res; setTimeout(res, 4000); });
+  if (!v.duration || isNaN(v.duration)) {
+    if (!S.dur) { alert("这个视频读不出时长，可能没有视频轨或格式不支持"); }
+  } else if (!S.dur || v.duration < S.dur) {
+    S.dur = v.duration;
+  }
+  if (clip) {
+    // 还原这条素材原来的入出点，并把它装进右侧卡片（标签、备注都带过来）
+    S.tIn = clamp(snapT(clip.t_in), 0, Math.max(0, S.dur - ONE()));
+    S.tOut = clamp(snapT(clip.t_out), S.tIn + ONE(), S.dur);
+    S.items = [{
+      t_in: S.tIn, t_out: S.tOut,
+      tagIds: new Set((clip.tags || []).map(t => t.id)),
+      summary: clip.summary || "", note: clip.note || "", name: clip.name || "",
+    }];
+    S.active = 0;
+  } else {
+    S.tOut = S.dur;
+    S.tIn = 0;
+  }
+  $("#tickEnd").textContent = fmt(S.dur);
+  $("#inNum").max = S.dur; $("#outNum").max = S.dur;
+  ZW.center = S.tIn;
+  renderItems();
+  refreshZoom(true);
+  v.currentTime = S.tIn;
+  buildStrip(v, S.dur);
+  renderCutMarks();
+  $("#autoMsg").textContent = "";
+}
+
+// 新建 / 重新编辑两种模式的界面差异
+function applyMode() {
+  const edit = !!S.edit;
+  $("#sideTitle").hidden = edit;
+  $("#sideTitleEdit").hidden = !edit;
+  $("#clearAll").hidden = edit;
+  $("#sideHint").hidden = edit;
+  $("#editBox").hidden = !edit;
+  $("#btnAdd").style.display = edit ? "none" : "";     // .btn 的 display 会盖掉 [hidden]，只能直接设
+  $("#autoWrap").style.display = edit ? "none" : "flex";   // 重编一条素材时没有「整段自动切」这回事
+  $("#btnBack").textContent = edit ? "取消，回素材库"
+    : (S.apply.sid ? "返回分镜" : "换一个视频");
+  $("#btnSubmit").textContent = edit ? "保存并重抽图" : "全部入库";
+  $("#actsHint").textContent = edit
+    ? "把带进来的那个镜头让出去：拖把手往里收，或点 −／+ 一格一帧。改完点右边「保存并重抽图」，标签和备注也会一起存。"
+    : (S.apply.sid
+        ? `这是一段没裁过的原片。拖蓝色把手切出 ${S.apply.shot} 要用的那一段（或用「自动切段」先切开），打完标签点「加入待入库列表」；全部入库后选一段回填到 ${S.apply.shot}。`
+        : "拖动蓝色两个把手定入点/出点，或在上面点一下再微调数字。同一段原片可以标很多段，标完一段点「加入」，接着标下一段。");
+  $("#sideFoot").textContent = edit
+    ? "保存后会重抽封面帧、场景帧和胶片条；之前导出的旧 mp4 会失效，下次导出按新时间码重切。"
+    : (S.apply.sid
+        ? `入库的段都会留在素材库里；回填只是把其中一段写进 ${S.apply.shot}，之后重新挑素材还能选到。`
+        : "入库后会自动抽封面帧、场景帧和 1 秒 1 帧的胶片条，大约几秒钟。");
+}
+
+async function buildStrip(v, dur) {
+  const cv = $("#strip");
+  const W = cv.parentElement.clientWidth || 720;
+  cv.width = W; cv.height = 56;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#1b1b19"; ctx.fillRect(0, 0, W, 56);
+  const n = Math.max(8, Math.min(20, Math.round(dur / 1.5) || 8));
+  const tw = W / n;
+  const old = v.currentTime;
+  for (let i = 0; i < n; i++) {
+    const t = Math.min(dur - 0.05, (dur * (i + 0.5)) / n);
+    try {
+      await seek(v, t);
+      const vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+      const scale = Math.max(tw / vw, 56 / vh);
+      const dw = vw * scale, dh = vh * scale;
+      ctx.drawImage(v, (i * tw) + (tw - dw) / 2, (56 - dh) / 2, dw, dh);
+    } catch (e) { /* 单帧失败就留黑 */ }
+  }
+  ctx.strokeStyle = "rgba(255,255,255,.25)";
+  for (let i = 1; i < n; i++) {
+    ctx.beginPath(); ctx.moveTo(i * tw, 0); ctx.lineTo(i * tw, 56); ctx.stroke();
+  }
+  await seek(v, old || 0);
+}
+
+function seek(v, t) {
+  return new Promise((res) => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; v.removeEventListener("seeked", fin); res(); } };
+    v.addEventListener("seeked", fin);
+    v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.01));
+    setTimeout(fin, 600);
+  });
+}
+
+// 素材预览默认静音，要听声音勾「声音」
+$("#vid").muted = true;
+$("#sound").onchange = () => { $("#vid").muted = !$("#sound").checked; };
+
+// 播放到出点自动停（循环时回到入点）
+$("#vid").addEventListener("timeupdate", () => {
+  const v = $("#vid");
+  drawMarks(false);
+  if (v.currentTime >= S.tOut - ONE() * 0.6) {
+    if ($("#loop").checked) v.currentTime = S.tIn;
+    else v.pause();
+  }
+});
+
+// ---------------------------------------------------------------- 时间轴
+// 两级：上面粗条看全片定大概位置，下面细节条按当前选区放大，一格一帧
+const FPS = () => (S.fps && S.fps > 1 ? S.fps : 30);
+const ONE = () => 1 / FPS();
+const frameOf = (t) => Math.round(t * FPS());
+const snapT = (t) => frameOf(t) / FPS();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let ZW = { start: 0, end: 1, span: 1, n: 18, center: 0,
+           frozen: false, whole: false, key: "", timer: 0, rtimer: 0 };
+
+// 细节条固定显示 18 帧：一格一帧，拖一格就是一帧，不再出现「一格 3 帧」
+const WIN_N = 18;
+
+function zoomWindow() {
+  const dur = S.dur || 1;
+  const one = ONE();
+  if (ZW.whole) {
+    // 看整段：把当前选区整个铺开，只用来判位置，不用来定位帧
+    const sel = Math.max(one * WIN_N, S.tOut - S.tIn);
+    const span = Math.min(sel, dur, 20);
+    const start = clamp((S.tIn + S.tOut) / 2 - span / 2, 0, Math.max(0, dur - span));
+    return { start, span, end: start + span };
+  }
+  const span = Math.min(one * WIN_N, dur);
+  const start = clamp(ZW.center - span / 2, 0, Math.max(0, dur - span));
+  return { start, span, end: start + span };
+}
+
+function drawMarks(withNumbers = true) {
+  const d = S.dur || 1;
+  const now = $("#vid").currentTime || 0;
+  const p = (t) => clamp(t / d, 0, 1) * 100;
+  $("#hL").style.left = p(S.tIn) + "%";
+  $("#hR").style.left = p(S.tOut) + "%";
+  $("#sel").style.left = p(S.tIn) + "%";
+  $("#sel").style.width = Math.max(0, p(S.tOut) - p(S.tIn)) + "%";
+  $("#ph").style.left = p(now) + "%";
+
+  const z = (t) => clamp((t - ZW.start) / ZW.span, 0, 1) * 100;
+  const inView = (t) => t >= ZW.start - 0.001 && t <= ZW.end + 0.001;
+  $("#zhL").style.left = z(S.tIn) + "%";
+  $("#zhR").style.left = z(S.tOut) + "%";
+  $("#zhL").style.opacity = inView(S.tIn) ? "1" : ".35";
+  $("#zhR").style.opacity = inView(S.tOut) ? "1" : ".35";
+  $("#zp").style.left = z(now) + "%";
+  $("#zDimL").style.left = "0";
+  $("#zDimL").style.width = z(S.tIn) + "%";
+  $("#zDimR").style.left = z(S.tOut) + "%";
+  $("#zDimR").style.width = Math.max(0, 100 - z(S.tOut)) + "%";
+
+  if (!withNumbers) return;
+  $("#inNum").value = S.tIn.toFixed(3);
+  $("#outNum").value = S.tOut.toFixed(3);
+  $("#durNum").textContent = (S.tOut - S.tIn).toFixed(2);
+  $("#inFrame").textContent = "帧 " + frameOf(S.tIn);
+  $("#outFrame").textContent = "帧 " + frameOf(S.tOut);
+  $("#durFrame").textContent = ` / ${Math.max(1, frameOf(S.tOut) - frameOf(S.tIn))} 帧`;
+  if (S.active >= 0) syncActiveCard();
+}
+
+function loadTiles() {
+  if (!S.src) return;
+  const key = `${S.src.id}_${ZW.start.toFixed(3)}_${ZW.end.toFixed(3)}`;
+  if (key === ZW.key) return;
+  ZW.key = key;
+  const img = $("#zimg");
+  $("#zLoad").style.display = "grid";
+  img.onload = () => { $("#zLoad").style.display = "none"; };
+  img.onerror = () => { $("#zLoad").textContent = "取帧失败"; };
+  clearTimeout(ZW.timer);
+  ZW.timer = setTimeout(() => {
+    img.src = `/api/sources/${S.src.id}/tiles?start=${ZW.start.toFixed(3)}` +
+              `&end=${ZW.end.toFixed(3)}&n=${ZW.n}&cell=96`;
+  }, 120);
+}
+
+function refreshZoom(reset) {
+  if (reset) {
+    Object.assign(ZW, zoomWindow());
+    ZW.center = ZW.start + ZW.span / 2;   // 贴边时把中心拉回窗口内，后续平移才顺
+    loadTiles();
+  }
+  const perCell = ZW.span / ZW.n;
+  const frames = perCell * FPS();
+  $("#zSpan").textContent = ZW.span.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+  $("#zStep").textContent = perCell.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  $("#zCell").textContent = frames >= 1.45 ? frames.toFixed(1) + " 帧" : "1 帧";
+  $("#zStart").textContent = ZW.start.toFixed(2) + "s";
+  $("#zEnd").textContent = ZW.end.toFixed(2) + "s";
+  $("#btnWhole").textContent = ZW.whole ? "逐帧看" : "看整段";
+  $("#btnPanL").disabled = ZW.start <= 0.0005;
+  $("#btnPanR").disabled = ZW.end >= S.dur - 0.0005;
+  drawMarks();
+}
+
+const applySel = () => refreshZoom(!ZW.frozen);
+
+// 窗口整格平移：一次挪 3/4 窗，保留一点重叠，方便接上
+function panWindow(k) {
+  if (ZW.whole) { ZW.whole = false; }
+  const span = ZW.span;
+  ZW.center = clamp(ZW.center + span * k, span / 2, Math.max(span / 2, S.dur - span / 2));
+  refreshZoom(true);
+}
+$("#btnPanL").onclick = () => panWindow(-0.75);
+$("#btnPanR").onclick = () => panWindow(0.75);
+
+$("#btnWhole").onclick = () => {
+  ZW.whole = !ZW.whole;
+  ZW.key = "";
+  applySel();
+};
+
+// 暂停状态下挪播放头（逐帧按键）时，细节条到边了才整窗翻页，不每帧都重新取图
+$("#vid").addEventListener("seeked", () => {
+  if (ZW.whole || ZW.frozen) return;
+  clearTimeout(ZW.rtimer);
+  ZW.rtimer = setTimeout(() => {
+    const v = $("#vid");
+    if (!v.paused) return;
+    const t = v.currentTime || 0;
+    const span = ZW.span;
+    if (t >= ZW.start + span * 0.18 && t <= ZW.end - span * 0.18) return;
+    ZW.center = t + (t < ZW.start ? -span : span) * 0.22;
+    refreshZoom(true);
+  }, 160);
+});
+
+function setIn(t, seek) {
+  S.tIn = clamp(snapT(t), 0, S.tOut - ONE());
+  if (seek) $("#vid").currentTime = S.tIn;
+  if (S.tIn < ZW.start || S.tIn > ZW.end) ZW.center = S.tIn;
+  applySel();
+}
+function setOut(t, seek) {
+  S.tOut = clamp(snapT(t), S.tIn + ONE(), S.dur);
+  if (seek) $("#vid").currentTime = Math.max(S.tIn, S.tOut - ONE());
+  if (S.tOut < ZW.start || S.tOut > ZW.end) ZW.center = S.tOut;
+  applySel();
+}
+
+function posToTime(clientX) {
+  const box = $("#track").getBoundingClientRect();
+  const r = clamp((clientX - box.left) / box.width, 0, 1);
+  return r * S.dur;
+}
+function zTimeAt(clientX) {
+  const box = $("#zstrip").getBoundingClientRect();
+  const r = clamp((clientX - box.left) / box.width, 0, 1);
+  return snapT(ZW.start + r * ZW.span);
+}
+
+$("#track").addEventListener("pointerdown", (e) => {
+  const which = e.target.id === "hL" ? "L" : e.target.id === "hR" ? "R" : null;
+  if (which) {
+    S.drag = which; ZW.frozen = true;
+    e.target.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  } else {
+    $("#vid").currentTime = snapT(posToTime(e.clientX));
+    drawMarks();
+  }
+});
+$("#track").addEventListener("pointermove", (e) => {
+  if (!S.drag) return;
+  const t = snapT(posToTime(e.clientX));
+  if (S.drag === "L") S.tIn = clamp(t, 0, S.tOut - ONE());
+  else S.tOut = clamp(t, S.tIn + ONE(), S.dur);
+  $("#vid").currentTime = S.drag === "L" ? S.tIn : Math.max(S.tIn, S.tOut - ONE());
+  drawMarks();
+});
+["pointerup", "pointercancel"].forEach(ev =>
+  $("#track").addEventListener(ev, () => {
+    const was = S.drag; S.drag = null;
+    if (was) {
+      ZW.frozen = false;
+      // 松手后细节条跟到刚拖的那个把手，不用再手动平移
+      ZW.center = was === "L" ? S.tIn : Math.max(S.tIn, S.tOut - ONE());
+      applySel();
+    }
+  }));
+$("#stripBox").addEventListener("click", (e) => {
+  $("#vid").currentTime = snapT(posToTime(e.clientX));
+  drawMarks();
+});
+
+// 细节条：拖把手 = 一帧一帧挪；点空白 = 播放头跳到那一帧
+$("#zstrip").addEventListener("pointerdown", (e) => {
+  const which = e.target.id === "zhL" ? "L" : e.target.id === "zhR" ? "R" : null;
+  if (which) {
+    S.zdrag = which;
+    e.target.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  } else {
+    $("#vid").currentTime = zTimeAt(e.clientX);
+    drawMarks();
+  }
+});
+$("#zstrip").addEventListener("pointermove", (e) => {
+  if (!S.zdrag) return;
+  const t = clamp(zTimeAt(e.clientX), ZW.start, ZW.end);
+  if (S.zdrag === "L") S.tIn = clamp(t, 0, S.tOut - ONE());
+  else S.tOut = clamp(t, S.tIn + ONE(), S.dur);
+  $("#vid").currentTime = S.zdrag === "L" ? S.tIn : Math.max(S.tIn, S.tOut - ONE());
+  drawMarks();
+});
+["pointerup", "pointercancel"].forEach(ev =>
+  $("#zstrip").addEventListener(ev, () => {
+    if (!S.zdrag) return;
+    S.zdrag = null;
+    applySel();           // 松手按新选区重算窗口，选区拉大也还能放大
+  }));
+
+// 滚轮微调：在细节条上滚，动离鼠标更近的那个把手
+$("#zstrip").addEventListener("wheel", (e) => {
+  if (!S.dur) return;
+  e.preventDefault();
+  const near = Math.abs(zTimeAt(e.clientX) - S.tIn) <= Math.abs(zTimeAt(e.clientX) - S.tOut);
+  const d = (e.deltaY > 0 ? 1 : -1) / FPS();
+  if (near) setIn(S.tIn + d); else setOut(S.tOut + d);
+}, { passive: false });
+
+$("#inNum").onchange = () => setIn(parseFloat($("#inNum").value) || 0, true);
+$("#outNum").onchange = () => setOut(parseFloat($("#outNum").value) || 0, true);
+
+document.querySelectorAll("[data-step]").forEach(btn => {
+  btn.onclick = (e) => {
+    const [which, d] = btn.dataset.step.split(":");
+    const delta = (parseInt(d, 10) || 1) * (e.shiftKey ? 10 : 1) / FPS();
+    if (which === "in") setIn(S.tIn + delta, true);
+    else setOut(S.tOut + delta, true);
+  };
+});
+
+// 快捷键：← → 逐帧（Shift 十帧）、I 入点、O 出点、空格播放
+document.addEventListener("keydown", (e) => {
+  if ($("#editor").hidden) return;
+  if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  const v = $("#vid");
+  const step = ONE() * (e.shiftKey ? 10 : 1);
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    v.currentTime = clamp((v.currentTime || 0) - step, 0, S.dur); drawMarks();
+  }
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    v.currentTime = clamp((v.currentTime || 0) + step, 0, S.dur); drawMarks();
+  }
+  if (e.key === "i" || e.key === "I") setIn(v.currentTime);
+  if (e.key === "o" || e.key === "O") setOut(v.currentTime);
+  if (e.key === " ") { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+});
+
+$("#btnPlay").onclick = () => {
+  const v = $("#vid");
+  v.currentTime = S.tIn;
+  v.play();
+};
+
+// ---------------------------------------------------------------- 待入库列表
+$("#btnAdd").onclick = () => {
+  if (S.active >= 0) {                // 正在调某一段：这个按钮就是「调好了」
+    const it = S.items[S.active];
+    S.active = -1;
+    S.tIn = Math.min(it.t_out, S.dur);  // 入点顶到这段的尾巴，接着标下一段
+    S.tOut = S.dur;
+    ZW.center = S.tIn;
+    $("#vid").currentTime = S.tIn;
+    renderItems(); applySel();
+    return;
+  }
+  if (S.tOut - S.tIn < ONE() * 1.5) return alert("这段太短了，至少要 2 帧");
+  S.items.push({
+    t_in: +S.tIn.toFixed(3), t_out: +S.tOut.toFixed(3),
+    tagIds: new Set(), summary: "", note: "", name: "",
+  });
+  S.active = -1;                      // 加完就退出调整态，避免下一段定位时误写回这一段
+  renderItems();
+  document.querySelector("#items .item:last-child")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
+$("#clearAll").onclick = (e) => {
+  e.preventDefault();
+  if (!S.items.length) return;
+  if (confirm("清空待入库列表？")) { S.items = []; S.active = -1; renderItems(); }
+};
+
+// ---------------------------------------------------------------- 自动切段
+// ffmpeg 按画面变化找镜头切换点，这里只画线；段本身进右侧列表，人可以逐段改。
+function renderCutMarks() {
+  const layer = $("#cutLayer");
+  if (!layer) return;
+  const d = S.dur || 1;
+  layer.innerHTML = (S.cuts || []).map(t =>
+    `<i style="left:${(clamp(t / d, 0, 1) * 100).toFixed(3)}%"></i>`).join("");
+}
+
+// 按画面切换点切段。上传完自动跑一次（silent），「自动切段」按钮手动重跑。
+async function runAutoCut(opts = {}) {
+  if (!S.src || S.edit) return;
+  if (!opts.silent && S.items.length && !confirm(
+    `自动切段会覆盖右边待入库的 ${S.items.length} 段（已打的标签会丢），继续？`)) return;
+  const btn = $("#btnAuto"), msg = $("#autoMsg");
+  const thr = Number($("#autoSens").value) || 0.32;
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "切分中…";
+  msg.textContent = "正在扫画面切换点，30 秒的片大约几秒…";
+  try {
+    const r = await fetch(`/api/sources/${S.src.id}/autocut`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threshold: thr, t_in: 0, t_out: S.dur }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+    const segs = d.segments || [];
+    S.cuts = d.cuts || [];
+    if (!segs.length) {
+      msg.textContent = opts.silent
+        ? "这条片没有明显的画面切换，整段留着当一条素材；想切碎自己拖把手，或把灵敏度调到「灵敏」再切一次。"
+        : "这一段太短或没有明显切换，试试「灵敏」";
+      S.items = [{ t_in: 0, t_out: S.dur, tagIds: new Set(), summary: "", note: "", name: "" }];
+      S.active = 0;
+      renderItems(); renderCutMarks();
+      return;
+    }
+    S.items = segs.map(s => ({
+      t_in: s.t_in, t_out: s.t_out, tagIds: new Set(), summary: "", note: "", name: "",
+    }));
+    S.active = -1;
+    renderItems(); renderCutMarks();
+    const avg = (d.duration || S.dur) / segs.length;
+    msg.textContent = `已切出 ${segs.length} 段 · 平均 ${avg.toFixed(1)}s · ` +
+      `橙色线是切换点，逐段打标签后点「全部入库」`;
+  } catch (e) {
+    msg.textContent = "切分失败：" + (e.message || e);
+    if (opts.silent) {
+      // 自动切失败别把人卡在这儿：整段摆进列表，当一条素材用
+      S.items = [{ t_in: 0, t_out: S.dur, tagIds: new Set(), summary: "", note: "", name: "" }];
+      S.active = 0;
+      renderItems();
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+$("#btnAuto").onclick = () => runAutoCut();
+
+const axisOf = (k) => S.axes.find(a => a.key === k) || { key: k, name: k };
+
+// 描述 = 按维度顺序拼选中的标签。顺序取服务端的，自己加的维度（比如「工艺」）
+// 也要拼进去；风险维度不进描述，那是筛片用的。
+function axisKeys() {
+  const ax = (S.axes || []).slice();
+  ax.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  return ax.map(a => a.key);
+}
+
+function composeNames(picked) {
+  const keys = axisKeys();
+  const out = [];
+  const push = (t) => { if (t.name && !out.includes(t.name)) out.push(t.name); };
+  for (const k of keys) {
+    if (k === "risk") continue;
+    picked.filter(t => t.axis === k).forEach(push);
+  }
+  picked.filter(t => !keys.includes(t.axis) && t.axis !== "risk").forEach(push);
+  return out.join(" · ");
+}
+
+function composeSummary(item) {
+  return composeNames(S.tags.filter(t => item.tagIds.has(t.id)));
+}
+
+// 老版本只认这几个内置维度，用来判断描述是机器拼的还是手改的
+function composeLegacy(picked) {
+  const order = ["subject", "size", "move", "mood", "use"];
+  const parts = [];
+  for (const ax of order) picked.filter(t => t.axis === ax).forEach(t => parts.push(t.name));
+  return parts.join(" · ");
+}
+
+// 两段描述是不是同一批词（不管先后顺序）
+function sameWords(a, b) {
+  const cut = (s) => (s || "").split(/[·・\/,，、\s]+/).filter(Boolean).sort().join("|");
+  return cut(a) === cut(b);
+}
+
+function renderItems() {
+  const box = $("#items");
+  if (!S.items.length) {
+    box.innerHTML = `<div class="panel" style="padding:20px 14px;text-align:center;
+      color:var(--faint);font-size:12px;line-height:1.9">
+      还没有待入库的片段<br>拖蓝色把手定好入点出点<br>再点「加入待入库列表」</div>`;
+    $("#itemCount").textContent = 0;
+    $("#btnSubmit").disabled = true;
+    return;
+  }
+  box.innerHTML = S.items.map((it, i) => `
+    <div class="panel item ${i === S.active ? "on" : ""}" data-i="${i}" title="点一下回到时间轴调整这一段的入点出点">
+      <div class="top">
+        <span class="no">${i + 1}</span>
+        <span class="tm" data-tm="${i}">${fmt10(it.t_in)} → ${fmt10(it.t_out)}</span>
+        <span class="badge" data-bd="${i}">${(it.t_out - it.t_in).toFixed(2)}s</span>
+        ${!S.edit && i === S.active ? '<span class="editing">调整中</span>' : ""}
+        ${S.edit ? "" : `<button class="del" data-del="${i}" title="移除">×</button>`}
+      </div>
+      <div class="sum ${composeSummary(it) ? "" : "empty"}">${esc(composeSummary(it) || "还没选标签——选完会自动生成描述")}</div>
+      ${S.axes.map(ax => `
+        <div class="axe">
+          <div class="t">${esc(ax.name)}</div>
+          <div class="chips">
+            ${S.tags.filter(t => t.axis === ax.key).map(t => `
+              <span class="tag ${it.tagIds.has(t.id) ? "on" : ""} ${ax.key === "risk" ? "risk" : ""}"
+                    data-tag="${t.id}" data-i="${i}">${esc(t.name)}</span>`).join("")}
+            <button class="add" data-newtag="${ax.key}" data-i="${i}">＋</button>
+          </div>
+        </div>`).join("")}
+      <input class="note" data-note="${i}" placeholder="备注（可选）：这镜头特有的细节"
+             value="${esc(it.note || "")}">
+    </div>`).join("");
+
+  // 点卡片本体 = 把这一段还原到左边时间轴继续调；再点一次退出调整
+  box.querySelectorAll(".item").forEach(el => {
+    el.onclick = (e) => {
+      if (e.target.closest("[data-tag],[data-del],[data-note],[data-newtag],input,button,a")) return;
+      if (S.edit) return;          // 编辑模式只有这一段，点卡片不用切换
+      selectItem(+el.dataset.i);
+    };
+  });
+
+  box.querySelectorAll("[data-tag]").forEach(el => el.onclick = () => {
+    const it = S.items[+el.dataset.i];
+    const tid = el.dataset.tag;
+    it.tagIds.has(tid) ? it.tagIds.delete(tid) : it.tagIds.add(tid);
+    renderItems();
+  });
+  box.querySelectorAll("[data-del]").forEach(el => el.onclick = () => {
+    const i = +el.dataset.del;
+    S.items.splice(i, 1);
+    S.active = -1;
+    renderItems();
+  });
+  box.querySelectorAll("[data-note]").forEach(el => {
+    el.oninput = () => { S.items[+el.dataset.note].note = el.value; };
+  });
+  // 标签区的「＋」直接开分类管理，切到对应维度：在那儿能加、能改名、能删
+  box.querySelectorAll("[data-newtag]").forEach(el => el.onclick = () => openTagAdmin(el.dataset.newtag));
+
+  const cnt = $("#itemCount");
+  if (cnt) cnt.textContent = S.items.length;
+  $("#btnSubmit").disabled = S.items.length === 0;
+  $("#btnAdd").textContent = S.active >= 0 ? "调好了，接着标下一段" : "+ 加入待入库列表";
+}
+
+// 选中待入库里的某一段 → 左边时间轴还原成它的入点出点，可以继续拖
+function selectItem(i) {
+  if (i === S.active) {          // 再点一次 = 退出调整，不动已存的时间码
+    S.active = -1; renderItems(); return;
+  }
+  const it = S.items[i];
+  if (!it) return;
+  S.active = i;
+  S.tIn = it.t_in; S.tOut = it.t_out;
+  const v = $("#vid");
+  v.pause();
+  v.currentTime = S.tIn;
+  ZW.center = S.tIn;             // 细节条落到入点，先从入点这头看
+  ZW.whole = false;
+  applySel();
+  renderItems();
+}
+
+// 调整把手时把新时间码写回正在调的那一段（只改标题文字，不整块重渲染，免得丢输入焦点）
+function syncActiveCard() {
+  const i = S.active;
+  const it = S.items[i];
+  if (!it) return;
+  it.t_in = +S.tIn.toFixed(3);
+  it.t_out = +S.tOut.toFixed(3);
+  const tm = document.querySelector(`[data-tm="${i}"]`);
+  const bd = document.querySelector(`[data-bd="${i}"]`);
+  if (tm) tm.textContent = `${fmt10(it.t_in)} → ${fmt10(it.t_out)}`;
+  if (bd) bd.textContent = (it.t_out - it.t_in).toFixed(2) + "s";
+}
+
+// ---------------------------------------------------------------- 入库 / 保存修改
+// 保存对已有素材的重新编辑：时间码、名字、标签、备注一次写回，然后重抽图
+async function saveEdit() {
+  const c = S.edit, it = S.items[0];
+  if (!c || !it) return;
+  const tIn = +(+S.tIn).toFixed(3), tOut = +(+S.tOut).toFixed(3);
+  if (tOut - tIn < ONE() * 1.5) return alert("这段太短了，至少要 2 帧");
+
+  // 标签没动就保留原来的描述（可能是手改过的），别用自动拼的盖掉；
+  // 但原描述要是正好等于老算法拼出来的（漏了自定义维度），就顺手刷新
+  const composed = composeSummary(it);
+  const orig = new Set((c.tags || []).map(t => t.id));
+  const tagsSame = orig.size === it.tagIds.size && [...it.tagIds].every(id => orig.has(id));
+  const origTags = (c.tags || []).map(t => S.tags.find(x => x.id === t.id) || t);
+  const oldSum = (c.summary || "").trim();
+  const keepOld = tagsSame && oldSum && !sameWords(oldSum, composeLegacy(origTags));
+  const body = {
+    t_in: tIn, t_out: tOut,
+    name: (($("#editName").value || "").trim() || composed || c.name || ""),
+    summary: keepOld ? c.summary : (composed || c.summary || ""),
+    note: it.note || "",
+    tag_ids: [...it.tagIds],
+  };
+  const moved = Math.abs(tIn - c.t_in) > 0.01 || Math.abs(tOut - c.t_out) > 0.01;
+
+  const btn = $("#btnSubmit");
+  btn.disabled = true; btn.textContent = "保存中…";
+  const r = await fetch(`/api/clips/${c.id}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    btn.disabled = false; btn.textContent = "保存并重抽图";
+    return alert((await r.json()).detail || "保存失败");
+  }
+  // 时间码变了 PATCH 已经自动重抽；没变的话也重抽一次，方便反复对同一段试帧
+  if (!moved) await fetch(`/api/clips/${c.id}/reframe`, { method: "POST" });
+  location.href = S.back || "/library";
+}
+
+$("#btnSubmit").onclick = async () => {
+  if (S.edit) return saveEdit();
+  if (!S.items.length) return;
+  const untagged = S.items.filter(it => it.tagIds.size === 0).length;
+  if (untagged && !confirm(`有 ${untagged} 段还没打标签。不打标签后期搜不到，确定入库吗？`)) return;
+
+  const payload = S.items.map(it => {
+    const sum = composeSummary(it);
+    return {
+      t_in: it.t_in, t_out: it.t_out,
+      name: it.name || sum || `${S.src.name} ${it.t_in.toFixed(2)}-${it.t_out.toFixed(2)}s`,
+      summary: sum, note: it.note || "",
+      tag_ids: [...it.tagIds],
+    };
+  });
+  $("#btnSubmit").disabled = true;
+  $("#btnSubmit").textContent = "入库中…";
+  const r = await fetch(`/api/sources/${S.src.id}/clips`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ clips: payload }),
+  });
+  $("#btnSubmit").textContent = "全部入库";
+  $("#btnSubmit").disabled = false;
+  if (!r.ok) return alert("入库失败：" + ((await r.json()).detail || r.status));
+  const out = await r.json();
+  const ids = out.ids || [];
+  $("#doneN").textContent = out.count;
+  $("#doneList").innerHTML = "";
+  if (S.apply.sid) {
+    renderApplyDone(ids, payload);
+  } else {
+    $("#doneSub").innerHTML = `正在后台抽帧（封面 + 场景帧 + 胶片条），几秒后就能在素材库里看到。<br>
+      文件位置：<span class="mono">素材库/${esc(S.src.name)}</span> 所在品类的「原片」目录`;
+  }
+  $("#editor").hidden = true;
+  $("#donePanel").hidden = false;
+  S.items = []; S.active = -1;
+};
+
+// 入库完，从分镜过来的：列出刚入库的每一段，让用户点哪段回填那一镜。
+// 多段时默认不替用户决定——切了好几段，谁对是用户看着画面判断的。
+function renderApplyDone(ids, payload) {
+  const { shot } = S.apply;
+  $("#doneSub").innerHTML = `原片已经切好入库。选一段写进 <b>${esc(shot)}</b>：`
+    + `时长不够的话回分镜页点「慢放填满」把它拉满。`;
+  $("#doneList").innerHTML = ids.map((cid, i) => {
+    const it = payload[i] || {};
+    const dur = ((it.t_out || 0) - (it.t_in || 0));
+    return `<div class="done-row">
+      <span class="no">${i + 1}</span>
+      <div style="min-width:0;flex:1">
+        <div class="sm">${esc(it.name || "素材 " + (i + 1))}</div>
+        <div class="bd">${fmt10(it.t_in || 0)} → ${fmt10(it.t_out || 0)} · ${dur.toFixed(2)}s</div>
+      </div>
+      <button class="btn small primary" data-backfill="${esc(cid)}">回填到 ${esc(shot)}</button>
+    </div>`;
+  }).join("");
+  $("#doneList").querySelectorAll("[data-backfill]").forEach(el => {
+    el.onclick = () => backfillToShot(el.dataset.backfill, el);
+  });
+}
+
+// 把这一段素材写进那一镜：先改成这一镜的主素材，再点应用（等价于卡片上点「换」+「应用」）
+async function backfillToShot(clipId, btn) {
+  if (S.backfilling) return;
+  const { sid, shot } = S.apply;
+  if (!sid || !shot) return;
+  S.backfilling = true;
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "回填中…";
+  const j = async (res) => {
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.detail || `请求失败 ${res.status}`);
+    return d;
+  };
+  try {
+    await j(await fetch(`/api/storyboards/${encodeURIComponent(sid)}/match/${encodeURIComponent(shot)}`,
+      { method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clip_id: clipId }) }));
+    await j(await fetch(`/api/storyboards/${encodeURIComponent(sid)}/match/apply`,
+      { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shot_ids: [shot] }) }));
+    location.href = `/storyboard?sid=${encodeURIComponent(sid)}&shot=${encodeURIComponent(shot)}`;
+  } catch (e) {
+    S.backfilling = false;
+    btn.disabled = false; btn.textContent = label;
+    alert("回填失败：" + e.message
+      + "\n\n素材已经入库了，可以回分镜页点这一镜的「换」从素材库里选。");
+  }
+}
+
+$("#btnMore").onclick = () => {
+  $("#donePanel").hidden = true;
+  $("#editor").hidden = false;
+  // 标完一段自动把入点顶到出点，接着标后一段
+  S.tIn = clamp(snapT(Math.min(S.tOut, Math.max(0, S.dur - 0.3))), 0, S.dur);
+  S.tOut = snapT(S.dur);
+  ZW.center = S.tIn;
+  renderItems(); refreshZoom(true);
+};
+
+// 处理下一个视频：回到上传区，品类不动（一批原片通常归同一个品类）。
+// 顺便把上一个片子的解码器和帧图全扔掉——连着标十几个片子，不释放会越标越卡。
+function resetToUpload() {
+  S.src = null; S.dur = 0; S.tIn = 0; S.tOut = 0;
+  S.items = []; S.active = -1; S.cuts = []; S.edit = null;
+
+  const v = $("#vid");
+  try { v.pause(); } catch (e) { /* 没加载过就算了 */ }
+  v.removeAttribute("src");
+  try { v.load(); } catch (e) { /* 同上 */ }
+
+  const cv = $("#strip");
+  const ctx = cv.getContext("2d");
+  if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+  // 细节条里只有 <img id="zimg"> 是动态的，把手/遮罩是静态结构，不能整个 innerHTML 清掉
+  clearTimeout(ZW.timer); clearTimeout(ZW.rtimer);
+  const zi = $("#zimg");
+  if (zi) zi.removeAttribute("src");
+  const zl = $("#zLoad");
+  if (zl) zl.style.display = "none";
+  Object.assign(ZW, { start: 0, end: 1, span: 1, center: 0, whole: false, key: "" });
+  renderItems();                    // 顺手把「还没有待入库的片段」占位放回去，按钮也跟着禁用
+  $("#doneList").innerHTML = "";
+  $("#autoMsg").textContent = "";
+
+  $("#donePanel").hidden = true;
+  $("#editor").hidden = true;
+  $("#upPanel").hidden = false;
+  renderCats();                     // 品类选择恢复可点（传完原片后是锁住的）
+
+  // 地址栏里的 ?src/?clip 去掉：不然刷一下页面又打开上一个片子
+  const qs = new URLSearchParams(location.search);
+  ["src", "clip"].forEach(k => qs.delete(k));
+  const q = qs.toString();
+  history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
+}
+
+$("#btnNextVid").onclick = () => {
+  resetToUpload();
+  pickVideo();                      // 选完直接进编辑页；取消就停在上传区
+};
+
+$("#btnBack").onclick = () => {
+  if (S.edit) { location.href = S.back || "/library"; return; }
+  if (S.apply.sid) {
+    if (S.items.length && !confirm("还有没入库的片段，确定回分镜页？")) return;
+    location.href = `/storyboard?sid=${encodeURIComponent(S.apply.sid)}`
+      + `&shot=${encodeURIComponent(S.apply.shot)}`;
+    return;
+  }
+  if (S.items.length && !confirm("还有没入库的片段，确定放弃？")) return;
+  location.reload();
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// 分类管理交给共享模块 /static/tagadmin.js
+function applyTags(tags, axes) {
+  S.tags = tags;
+  S.axes = axes;
+  // 分类被删了以后，待入库列表里可能还留着它的 id，清掉免得保存时带脏数据
+  const alive = new Set(tags.map((x) => x.id));
+  S.items.forEach((it) => {
+    [...it.tagIds].forEach((id) => { if (!alive.has(id)) it.tagIds.delete(id); });
+  });
+  renderItems();
+}
+
+function openTagAdmin(axis) {
+  TagAdmin.open({
+    tags: S.tags, axes: S.axes, axis: axis || "subject",
+    onChanged: applyTags,
+  });
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#btnTagAdmin")) openTagAdmin("subject");
+});
+
+boot();
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

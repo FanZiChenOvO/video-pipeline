@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置 · 素材与配音流水线</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .col2 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .card { padding: 18px 20px; }
+  .card + .card { margin-top: 16px; }
+  .card h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .card .sub { color: var(--faint); font-size: 12px; margin-bottom: 16px; line-height: 1.6; }
+
+  .field { margin-bottom: 14px; }
+  .field > label { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field .hint { font-size: 11px; color: var(--faint); margin-top: 4px; line-height: 1.6; }
+  .keyrow { display: flex; gap: 8px; }
+  .keyrow .input { font-family: ui-monospace, Consolas, monospace; font-size: 12px; min-width: 0; }
+  .keyrow .btn { flex: 0 0 auto; white-space: nowrap; }
+
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
+  .kv:last-child { border-bottom: none; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text); text-align: right; word-break: break-all; }
+
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .stat .box { background: #fafaf8; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat .box .n { font-size: 18px; font-weight: 500; line-height: 1.3; }
+  .stat .box .l { font-size: 11px; color: var(--faint); }
+
+  .msg { margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 12px; line-height: 1.6; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #c6e6da; }
+  .msg.err { background: var(--danger-bg); color: var(--danger); border: 1px solid #eccfcf; }
+  .msg.info { background: #fafaf8; color: var(--muted); border: 1px solid var(--line); }
+
+  .ownerlist { max-height: 260px; overflow-y: auto; border: 1px solid var(--line2); border-radius: 8px; margin-top: 6px; }
+  .ownerlist .it { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .ownerlist .it:last-child { border-bottom: none; }
+  .ownerlist .it:hover { background: #fafaf8; }
+  .ownerlist .it.on { background: var(--accent-bg); color: var(--accent); }
+  .ownerlist .it .c { color: var(--faint); font-size: 11px; }
+
+  .warnbox { background: var(--warn-bg); color: var(--warn); border: 1px solid #ecd9b6; border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.65; }
+
+  .u-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .u-item:last-child { border-bottom: none; }
+  .u-item .u-main { flex: 1; min-width: 0; }
+  .u-item .u-title { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .u-item .u-sub { font-size: 11px; color: var(--faint); margin-top: 2px; }
+
+  /* 高级项默认收起：接口地址、看图模型这种「不知道该不该改」的东西，
+     摆在明面上只会让人以为必须填 */
+  details.adv { border: 1px solid var(--line); border-radius: 8px; padding: 0 12px;
+    margin-top: 12px; background: #fcfcfa; }
+  details.adv > summary { cursor: pointer; font-size: 12px; color: var(--muted);
+    padding: 9px 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.adv > summary::-webkit-details-marker { display: none; }
+  details.adv > summary::before { content: "▸"; color: var(--faint); font-size: 10px; }
+  details.adv[open] > summary::before { content: "▾"; }
+  details.adv .field { margin-top: 6px; }
+  details.adv .field:last-child { margin-bottom: 12px; }
+
+  @media (max-width: 900px) { .col2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>设置</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/storyboard">工程</a>
+    <a href="/tasks">任务</a>
+    <a href="/library">素材库</a>
+    <a href="/ai-library">ai库</a>
+    <a href="/characters">角色库</a>
+    <a href="/settings" class="active">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <span id="health" class="faint" style="font-size:12px;display:flex;align-items:center;gap:6px;">
+    <span class="dot"></span><span>检查中</span>
+  </span>
+</header>
+
+<div class="wrap">
+  <div class="col2">
+    <div>
+      <!-- 接口凭证 -->
+      <div class="panel card">
+        <h2>接口凭证</h2>
+        <div class="sub">晨羽智云的 API Key。保存后写入本机 <span class="mono" id="envFile">config/api.env</span>，不进代码、不进版本库。</div>
+
+        <div class="field">
+          <label>API Key</label>
+          <div class="keyrow">
+            <input id="apiKey" class="input" type="password" autocomplete="off" spellcheck="false"
+                   placeholder="sk-...">
+            <button class="btn" id="toggleKey" type="button">显示</button>
+          </div>
+          <div class="hint" id="keyHint">尚未保存</div>
+        </div>
+
+        <details class="adv">
+          <summary>高级：接口地址 <span class="faint mono" id="baseNow" style="font-weight:400"></span></summary>
+          <div class="field">
+            <label>接口地址</label>
+            <input id="baseUrl" class="input mono" spellcheck="false"
+                   placeholder="https://www.chenyu.cn/api/open/v2">
+            <div class="hint" id="baseHint">默认 https://www.chenyu.cn/api/open/v2，一般不用改。换私有部署或代理时才需要动。</div>
+          </div>
+        </details>
+
+        <div class="row">
+          <button class="btn" id="testBtn">测试连接</button>
+          <button class="btn primary" id="saveBtn">保存</button>
+          <span class="faint" style="font-size:12px;" id="dirty"></span>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+
+      <!-- 数据目录 -->
+      <div class="panel card">
+        <h2>数据目录 <span class="badge" id="dirBadge">默认</span></h2>
+        <div class="sub">
+          素材库 / ai库 / 角色库 / 工程，默认都在软件目录下 —— 整个文件夹放哪都行，路径跟着走，
+          换电脑解压就能用。要放大容量盘或共享盘时，在这里填绝对路径
+          （比如 <span class="mono">E:\素材\藕粉素材库</span>）。
+          <b>改完要重启软件才生效</b>；已经存在的文件不会自动搬过去，填之前先手动搬好。
+        </div>
+        <div class="field">
+          <label>素材库</label>
+          <input id="pLibrary" class="input mono" spellcheck="false"
+                 placeholder="留空 = 项目下的 素材库/">
+          <div class="hint" id="hLibrary">—</div>
+          <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn small" data-open="library">打开</button>
+            <button class="btn small" data-move="library">把默认目录的搬过来</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>ai库</label>
+          <input id="pAiLibrary" class="input mono" spellcheck="false"
+                 placeholder="留空 = 项目下的 ai库/">
+          <div class="hint" id="hAiLibrary">—</div>
+          <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn small" data-open="ai_library">打开</button>
+            <button class="btn small" data-move="ai_library">把默认目录的搬过来</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>角色库</label>
+          <input id="pCharacters" class="input mono" spellcheck="false"
+                 placeholder="留空 = 项目下的 data/characters/">
+          <div class="hint" id="hCharacters">—</div>
+          <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn small" data-open="characters">打开</button>
+            <button class="btn small" data-move="characters">把默认目录的搬过来</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>工程</label>
+          <input id="pProjects" class="input mono" spellcheck="false"
+                 placeholder="留空 = 项目下的 工程/">
+          <div class="hint" id="hProjects">—</div>
+          <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn small" data-open="projects">打开</button>
+            <button class="btn small" data-move="projects">把默认目录的搬过来</button>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="dirSaveBtn">保存目录</button>
+          <span class="faint" style="font-size:12px;" id="dirMsg"></span>
+        </div>
+      </div>
+
+      <!-- 分镜模型 -->
+      <div class="panel card">
+        <h2>分镜模型 <span class="badge" id="llmBadge">未配置</span></h2>
+        <div class="sub">
+          AI 生成弹窗里的「优化提示词」「看图」用它：把画面描述写顺、看懂你给的参考图。
+          走 OpenAI 兼容协议，DeepSeek / 通义千问 / 智谱 / Kimi 任选。Key 存
+          <span class="mono">config/api.env</span>，其余存 <span class="mono">config/app.json</span>，都不进代码。
+        </div>
+
+        <div class="field">
+          <label>服务商</label>
+          <select class="select" id="llmProvider"></select>
+          <div class="hint" id="llmNote"></div>
+        </div>
+
+        <div class="field">
+          <label>接口地址</label>
+          <input id="llmBase" class="input mono" spellcheck="false"
+                 placeholder="https://api.deepseek.com/v1">
+          <div class="hint">结尾是 <span class="mono">/v1</span> 这种，不用写到 <span class="mono">/chat/completions</span>。</div>
+        </div>
+
+        <div class="field">
+          <label>模型名</label>
+          <input id="llmModel" class="input mono" spellcheck="false" list="llmModels"
+                 placeholder="deepseek-chat">
+          <datalist id="llmModels"></datalist>
+          <div class="hint">一条 20 段的分镜，DeepSeek 大概几分钱。</div>
+        </div>
+
+        <div class="field">
+          <label>API Key</label>
+          <div class="keyrow">
+            <input id="llmKey" class="input" type="password" autocomplete="off" spellcheck="false"
+                   placeholder="sk-...">
+            <button class="btn" id="llmToggleKey" type="button">显示</button>
+          </div>
+          <div class="hint" id="llmKeyHint">尚未保存</div>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="llmTestBtn">测试模型</button>
+          <button class="btn primary" id="llmSaveBtn">保存</button>
+          <span class="faint" style="font-size:12px;" id="llmTestMsg"></span>
+        </div>
+
+        <!-- 看图模型：默认「跟分镜模型同一个」，绝大多数情况不用打开 -->
+        <details class="adv">
+          <summary>看图模型 <span class="badge" id="vBadge" style="margin-left:2px;">未配置</span></summary>
+          <div class="hint" style="margin:2px 0 6px;line-height:1.65;">
+            逐张看懂参考图：人物长什么样、包装上写的什么字、场景是什么样。
+            <b>默认不用改</b> —— 用分镜模型自己看图就够了。只有当分镜模型是纯文本
+            （比如 deepseek-v4-pro）时，才需要在这儿单独配一个能看图的。
+          </div>
+
+          <div class="field">
+            <label>服务商</label>
+            <select class="select" id="vProvider"></select>
+            <div class="hint" id="vNote"></div>
+          </div>
+
+          <div class="field">
+            <label>模型名</label>
+            <input id="vModel" class="input mono" spellcheck="false" list="vModels"
+                   placeholder="留空就用分镜模型，比如 deepseek-chat">
+            <datalist id="vModels"></datalist>
+          </div>
+
+          <div class="field">
+            <label>接口地址</label>
+            <input id="vBase" class="input mono" spellcheck="false"
+                   placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+            <div class="hint">留空就跟着选的服务商走。</div>
+          </div>
+
+          <div class="field">
+            <label>API Key</label>
+            <div class="keyrow">
+              <input id="vKey" class="input" type="password" autocomplete="off" spellcheck="false"
+                     placeholder="sk-...">
+              <button class="btn" id="vToggleKey" type="button">显示</button>
+            </div>
+            <div class="hint" id="vKeyHint">尚未保存</div>
+          </div>
+
+          <div class="row">
+            <button class="btn" id="vTestBtn">测试看图</button>
+            <button class="btn primary" id="vSaveBtn">保存</button>
+            <span class="faint" style="font-size:12px;" id="vTestMsg"></span>
+          </div>
+        </details>
+      </div>
+
+      <!-- 我的账号 -->
+      <div class="panel card">
+        <h2>我的账号 <span class="badge" id="ownerBadge">未设置</span></h2>
+        <div class="sub">
+          市场的列表接口会把你的工作流和公开工作流混在一起返回，只能按发布者区分。
+          在这里点一次你的账号昵称，以后「我发布的」标签页就只显示你自己的。
+        </div>
+        <input id="ownerSearch" class="input" placeholder="搜昵称">
+        <div class="ownerlist" id="ownerList"><div class="empty">读取中…</div></div>
+        <div class="hint" style="margin-top:8px;font-size:11px;color:var(--faint);line-height:1.6;">
+          找不到自己？先确认上面填的是你自己的 Key，然后点「测试连接」重新拉一遍列表。
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel card">
+        <h2>账户状态</h2>
+        <div class="sub" style="margin-bottom:12px;">点「测试连接」后刷新</div>
+        <div class="stat">
+          <div class="box"><div class="n" id="stBalance">—</div><div class="l">余额（元）</div></div>
+          <div class="box"><div class="n" id="stCard">—</div><div class="l">算力卡（元）</div></div>
+        </div>
+        <div class="kv"><span class="k">市场工作流</span><span class="v" id="stTotal">—</span></div>
+        <div class="kv"><span class="k">我的工作流</span><span class="v" id="stMine">—</span></div>
+        <div class="kv"><span class="k">连通性</span><span class="v" id="stConn">—</span></div>
+      </div>
+
+      <div class="panel card">
+        <h2>配音工作流</h2>
+        <div class="sub" style="margin-bottom:10px;">分镜配音页用的是这一个。要换，去「工作流」页选好后点「用作配音工作流」。</div>
+        <div class="kv"><span class="k">工作流</span><span class="v" id="ttsWf">—</span></div>
+        <div class="kv"><span class="k">文本参数</span><span class="v" id="ttsText">—</span></div>
+        <div class="kv"><span class="k">音色参数</span><span class="v" id="ttsVoice">—</span></div>
+        <div class="kv"><span class="k">情绪参考参数</span><span class="v" id="ttsEmo">—</span></div>
+        <div class="kv"><span class="k">情感参考使用</span><span class="v" id="ttsEmoUse">—</span></div>
+        <div class="kv"><span class="k">默认音频</span><span class="v" id="ttsFiles">—</span></div>
+      </div>
+
+      <!-- 关于 / 版本：页面右上角的小徽标点进来就到这里 -->
+      <div class="panel card ver-card" id="verCard">
+        <a id="about"></a>
+        <h2>关于 <span class="badge" id="verMode">—</span></h2>
+        <div class="sub">升级直接装新版本覆盖即可，素材库、ai库、工程和设置都会保留。</div>
+        <div class="kv"><span class="k">版本</span><span class="v" id="verVersion">—</span></div>
+        <div class="kv"><span class="k">构建日期</span><span class="v" id="verBuild">—</span></div>
+        <div class="kv"><span class="k">程序目录</span><span class="v mono" id="verDir"
+             style="word-break:break-all;line-height:1.5;">—</span></div>
+        <div class="sub" style="margin:12px 0 0;">
+          1.x 内可直接覆盖安装；跨大版本（2.0）之前，先把 data、素材库、ai库、工程 复制一份出来。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let state = { owners: [], ownerId: 0, ownerName: '', masked: '', hasKey: false, testTotal: null,
+              llm: null, providers: {}, vision: null, vProviders: {} };
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `请求失败 ${res.status}`);
+  return data;
+}
+
+function msg(text, kind = 'info') {
+  const box = $('#msg');
+  box.className = `msg show ${kind}`;
+  box.innerHTML = text;
+}
+
+function maskPreview(v) {
+  return v ? `${v.slice(0, 6)}…${v.slice(-4)}` : '';
+}
+
+// ---------------- 载入 ----------------
+async function checkHealth() {
+  const box = $('#health');
+  try {
+    const h = await api('/api/health');
+    box.innerHTML = `<span class="dot ${h.api ? 'ok' : 'bad'}"></span><span>${h.api ? '接口正常' : '接口异常'}</span>`;
+    box.title = h.msg || '';
+  } catch {
+    box.innerHTML = `<span class="dot bad"></span><span>服务未响应</span>`;
+  }
+}
+
+async function loadSettings() {
+  const s = await api('/api/settings');
+  state.masked = s.key_masked || '';
+  state.hasKey = !!s.has_key;
+  state.ownerId = Number(s.account?.owner_user_id || 0);
+  state.ownerName = s.account?.owner_name || '';
+
+  const base = s.base_url || s.base_url_default || '';
+  const isDefaultBase = !s.base_url || s.base_url === s.base_url_default;
+  $('#baseUrl').value = base;
+  $('#baseNow').textContent = isDefaultBase ? '· 用的是默认地址' : '· 已改成自定义地址';
+  $('#baseHint').textContent = isDefaultBase
+    ? `默认 ${base}，一般不用改。换私有部署或代理时才需要动。`
+    : `当前是自定义地址，清空后保存就退回默认 ${s.base_url_default}。`;
+  $('#apiKey').placeholder = state.hasKey ? `已保存 ${state.masked}，留空则不修改` : 'sk-...';
+  $('#keyHint').innerHTML = state.hasKey
+    ? `已保存：<span class="mono">${esc(state.masked)}</span>。想换就直接粘贴新的，会覆盖。`
+    : '还没有 Key，去晨羽智云控制台复制一个。';
+  $('#envFile').textContent = s.env_file || 'config/api.env';
+  $('#ttsWf').textContent = s.tts?.workflow_id || '未配置';
+  $('#ttsText').textContent = s.tts?.text_param || '未配置';
+  $('#ttsVoice').textContent = s.tts?.voice_param || '未配置';
+  $('#ttsEmo').textContent = s.tts?.emotion_param || '未配置';
+  $('#ttsEmoUse').textContent = s.tts?.emotion_off
+    ? '不用（提交时传 3 秒静音占位，情感只由情绪强度控制）'
+    : '用（角色情绪音频，没有就用音色源）';
+  const tf = s.tts?.files || {};
+  $('#ttsFiles').textContent = Object.keys(tf).length
+    ? Object.entries(tf).map(([k, v]) => `${k} → ${v}`).join('；')
+    : '无（按角色库或面板手动指定）';
+
+  fillLlm(s.llm || {});
+  fillVision(s.vision || {});
+  renderOwnerBadge();
+  fillRoot(s);
+}
+
+// ---------------- 数据目录 ----------------
+function fillRoot(s) {
+  const p = s.paths || {};
+  const map = [['library', 'pLibrary', 'hLibrary'],
+               ['ai_library', 'pAiLibrary', 'hAiLibrary'],
+               ['characters', 'pCharacters', 'hCharacters'],
+               ['projects', 'pProjects', 'hProjects']];
+  let custom = 0;
+  map.forEach(([k, input, hint]) => {
+    const d = p[k] || {};
+    const el = $('#' + input);
+    if (el) el.value = d.value || '';
+    if (d.custom) custom++;
+    const h = $('#' + hint);
+    if (h) h.textContent = (d.custom ? '填的值：' + d.value + '　' : '')
+      + '当前生效：' + (d.actual || '—');
+  });
+  const badge = $('#dirBadge');
+  if (badge) {
+    badge.textContent = custom ? `自定义 ${custom}/4` : '默认';
+    badge.className = 'badge' + (custom ? ' ok' : '');
+  }
+}
+
+// ---------------- 视觉模型 ----------------
+function fillVision(v) {
+  state.vision = v;
+  state.vProviders = v.providers || {};
+  const sel = $('#vProvider');
+  sel.innerHTML = Object.entries(state.vProviders)
+    .map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('');
+  if (v.provider && state.vProviders[v.provider]) sel.value = v.provider;
+  $('#vBase').value = v.base_url || '';
+  $('#vModel').value = v.model || '';
+  const hasKey = !!v.has_key;
+  $('#vKey').placeholder = hasKey ? `已保存 ${v.key_masked}，留空则不修改` : 'sk-...';
+  $('#vKeyHint').innerHTML = hasKey
+    ? `已保存：<span class="mono">${esc(v.key_masked)}</span>。不填就是借用分镜模型的 Key。`
+    : '没填就借用分镜模型的 Key（同一个多模态模型时正好省一份）。';
+  renderVisionPreset(false);
+  renderVisionBadge(!!v.ready, hasKey);
+}
+
+function renderVisionPreset(force) {
+  const pid = $('#vProvider').value;
+  const p = (state.vProviders || {})[pid] || {};
+  $('#vModels').innerHTML = (p.models || []).map(m => `<option value="${esc(m)}"></option>`).join('');
+  $('#vNote').textContent = p.note || '';
+  if (force) {
+    if (pid === 'same') {
+      $('#vBase').value = state.llm ? (state.llm.base_url || '') : '';
+      $('#vModel').value = state.llm ? (state.llm.model || '') : '';
+    } else {
+      if (p.base_url) $('#vBase').value = p.base_url;
+      if ((p.models || []).length) $('#vModel').value = p.models[0];
+    }
+  }
+}
+
+function renderVisionBadge(ready, hasKey) {
+  const b = $('#vBadge');
+  if (ready) {
+    b.className = 'badge ok';
+    b.textContent = '可看图';
+  } else if (hasKey) {
+    b.className = 'badge warn';
+    b.textContent = '待完善';
+  } else {
+    b.className = 'badge err';
+    b.textContent = '未配置';
+  }
+}
+
+function visionPayload() {
+  return {
+    provider: $('#vProvider').value,
+    base_url: $('#vBase').value.trim(),
+    model: $('#vModel').value.trim(),
+    api_key: $('#vKey').value.trim(),
+  };
+}
+
+async function testVision() {
+  const btn = $('#vTestBtn');
+  const out = $('#vTestMsg');
+  btn.disabled = true;
+  out.textContent = '正在发一张图…';
+  out.style.color = 'var(--faint)';
+  try {
+    const r = await api('/api/settings/vision/test', { method: 'POST', body: JSON.stringify(visionPayload()) });
+    if (!r.ok) {
+      out.textContent = `失败：${r.error}`;
+      out.style.color = 'var(--danger)';
+      return;
+    }
+    out.textContent = `能看图（${r.elapsed}s）· ${r.model}`;
+    out.style.color = 'var(--ok)';
+    out.title = r.reply || '';
+  } catch (e) {
+    out.textContent = e.message;
+    out.style.color = 'var(--danger)';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------- 分镜模型 ----------------
+function fillLlm(l) {
+  state.llm = l;
+  state.providers = l.providers || {};
+  const sel = $('#llmProvider');
+  sel.innerHTML = Object.entries(state.providers)
+    .map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('');
+  if (l.provider && state.providers[l.provider]) sel.value = l.provider;
+  $('#llmBase').value = l.base_url || '';
+  $('#llmModel').value = l.model || '';
+  const hasKey = !!l.has_key;
+  $('#llmKey').placeholder = hasKey ? `已保存 ${l.key_masked}，留空则不修改` : 'sk-...';
+  $('#llmKeyHint').innerHTML = hasKey
+    ? `已保存：<span class="mono">${esc(l.key_masked)}</span>。想换就直接粘贴新的，会覆盖。`
+    : '还没有 Key。去服务商控制台「API Keys」里新建一个，粘贴到这里。';
+  renderLlmPreset(false);
+  renderLlmBadge(!!l.ready, hasKey);
+}
+
+function renderLlmPreset(force) {
+  const pid = $('#llmProvider').value;
+  const p = state.providers[pid] || {};
+  const dl = $('#llmModels');
+  dl.innerHTML = (p.models || []).map(m => `<option value="${esc(m)}"></option>`).join('');
+  $('#llmNote').textContent = p.note || '';
+  if (force) {
+    if (p.base_url) $('#llmBase').value = p.base_url;
+    if ((p.models || []).length) $('#llmModel').value = p.models[0];
+  }
+}
+
+function renderLlmBadge(ready, hasKey) {
+  const b = $('#llmBadge');
+  if (ready) {
+    b.className = 'badge ok';
+    b.textContent = '已配置';
+  } else if (hasKey) {
+    b.className = 'badge warn';
+    b.textContent = '待完善';
+  } else {
+    b.className = 'badge err';
+    b.textContent = '未配置';
+  }
+}
+
+function llmPayload() {
+  return {
+    provider: $('#llmProvider').value,
+    base_url: $('#llmBase').value.trim(),
+    model: $('#llmModel').value.trim(),
+    api_key: $('#llmKey').value.trim(),
+    // 发散度不再摆在界面上：沿用已经存过的值（没存过就是后端的默认 0.6）
+    temperature: state.llm && state.llm.temperature != null ? state.llm.temperature : 0.6,
+  };
+}
+
+async function testLLM() {
+  const btn = $('#llmTestBtn');
+  const out = $('#llmTestMsg');
+  btn.disabled = true;
+  out.textContent = '测试中…';
+  out.style.color = 'var(--faint)';
+  try {
+    const r = await api('/api/settings/llm/test', { method: 'POST', body: JSON.stringify(llmPayload()) });
+    if (!r.ok) {
+      out.textContent = `失败：${r.error}`;
+      out.style.color = 'var(--danger)';
+      return;
+    }
+    const used = r.usage?.total_tokens ? ` · 用了 ${r.usage.total_tokens} tokens` : '';
+    out.textContent = `通了（${r.elapsed}s）· ${r.model}${used}`;
+    out.style.color = 'var(--ok)';
+    $('#llmTestMsg').title = r.reply || '';
+  } catch (e) {
+    out.textContent = e.message;
+    out.style.color = 'var(--danger)';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderOwnerBadge() {
+  const b = $('#ownerBadge');
+  if (state.ownerId) {
+    b.className = 'badge ok';
+    b.textContent = state.ownerName || `#${state.ownerId}`;
+  } else {
+    b.className = 'badge warn';
+    b.textContent = '未设置';
+  }
+}
+
+// ---------------- 发布者列表 ----------------
+async function loadOwners() {
+  const box = $('#ownerList');
+  box.innerHTML = '<div class="empty">读取中…</div>';
+  try {
+    const d = await api('/api/owners');
+    state.owners = d.items || [];
+    renderOwners();
+  } catch (e) {
+    box.innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+
+function renderOwners() {
+  const kw = $('#ownerSearch').value.trim().toLowerCase();
+  const list = state.owners.filter(o => !kw || o.name.toLowerCase().includes(kw) || String(o.user_id).includes(kw));
+  const box = $('#ownerList');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">没有匹配的发布者</div>';
+    return;
+  }
+  box.innerHTML = list.map(o => `
+    <div class="it ${o.user_id === state.ownerId ? 'on' : ''}" data-id="${o.user_id}" data-name="${esc(o.name)}">
+      <span>${esc(o.name)}</span>
+      <span class="c">${o.count} 个 · #${o.user_id}</span>
+    </div>`).join('');
+  box.querySelectorAll('.it').forEach(el => {
+    el.onclick = () => {
+      state.ownerId = Number(el.dataset.id);
+      state.ownerName = el.dataset.name;
+      renderOwners();
+      renderOwnerBadge();
+      $('#ownerSearch').value = '';
+      msg(`已选「${esc(state.ownerName)}」，记得点上面的<b>保存</b>。`, 'info');
+    };
+  });
+}
+
+// ---------------- 测试 ----------------
+async function testConn() {
+  const btn = $('#testBtn');
+  btn.disabled = true;
+  msg('测试中…', 'info');
+  try {
+    const body = {
+      api_key: $('#apiKey').value.trim(),
+      base_url: $('#baseUrl').value.trim()
+    };
+    const r = await api('/api/settings/test', { method: 'POST', body: JSON.stringify(body) });
+    if (!r.ok) {
+      $('#stConn').textContent = '失败';
+      $('#stConn').style.color = 'var(--danger)';
+      msg(`连接失败：${esc(r.error)}`, 'err');
+      return;
+    }
+    state.testTotal = r.total;
+    $('#stConn').textContent = '正常';
+    $('#stConn').style.color = 'var(--ok)';
+    $('#stTotal').textContent = `${r.total} 个`;
+    $('#stBalance').textContent = r.balance != null ? Number(r.balance).toFixed(2) : '—';
+    $('#stCard').textContent = r.card_balance != null ? Number(r.card_balance).toFixed(2) : '—';
+    msg(`连接正常。市场共 ${r.total} 个工作流，余额 ¥${r.balance != null ? Number(r.balance).toFixed(2) : '—'}。`, 'ok');
+    loadOwners();
+  } catch (e) {
+    msg(esc(e.message), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------- 保存 ----------------
+async function save() {
+  const btn = $('#saveBtn');
+  btn.disabled = true;
+  try {
+    const body = {
+      api_key: $('#apiKey').value.trim(),
+      base_url: $('#baseUrl').value.trim(),
+      account: { owner_user_id: state.ownerId, owner_name: state.ownerName },
+      llm: llmPayload(),
+      vision: visionPayload()
+    };
+    const r = await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
+    state.masked = r.key_masked || state.masked;
+    state.hasKey = !!r.has_key;
+    $('#apiKey').value = '';
+    $('#apiKey').placeholder = state.hasKey ? `已保存 ${state.masked}，留空则不修改` : 'sk-...';
+    $('#keyHint').innerHTML = state.hasKey
+      ? `已保存：<span class="mono">${esc(state.masked)}</span>。想换就直接粘贴新的，会覆盖。`
+      : '还没有 Key。';
+    if (r.llm) fillLlm(r.llm);
+    $('#llmKey').value = '';
+    if (r.vision) fillVision(r.vision);
+    $('#vKey').value = '';
+    $('#dirty').textContent = '';
+    msg(`已保存${r.saved?.length ? '（' + r.saved.join('、') + '）' : ''}。新配置立刻生效。`, 'ok');
+    checkHealth();
+    refreshMineCount();
+  } catch (e) {
+    msg(esc(e.message), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function refreshMineCount() {
+  if (!state.ownerId) { $('#stMine').textContent = '—'; return; }
+  try {
+    const d = await api('/api/workflows?mine=1&page_size=1');
+    $('#stMine').textContent = `${d.total} 个`;
+  } catch { $('#stMine').textContent = '—'; }
+}
+
+$('#testBtn').onclick = testConn;
+$('#saveBtn').onclick = save;
+$('#llmSaveBtn').onclick = save;
+$('#llmTestBtn').onclick = testLLM;
+$('#ownerSearch').oninput = renderOwners;
+
+// 数据目录单独存：改路径不该牵连 API Key 那些字段
+$('#dirSaveBtn').onclick = async () => {
+  const btn = $('#dirSaveBtn');
+  const msgEl = $('#dirMsg');
+  btn.disabled = true;
+  msgEl.textContent = '保存中…';
+  try {
+    const r = await api('/api/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        paths: {
+          library: $('#pLibrary').value.trim(),
+          ai_library: $('#pAiLibrary').value.trim(),
+          characters: $('#pCharacters').value.trim(),
+          projects: $('#pProjects').value.trim(),
+        },
+      }),
+    });
+    fillRoot(r);
+    msgEl.textContent = '已保存。重启软件后按新目录读写。';
+  } catch (e) {
+    msgEl.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// 每个目录一个「打开」、一个「把默认目录的搬过来」
+document.querySelectorAll('[data-open]').forEach((b) => {
+  b.onclick = async () => {
+    try {
+      const r = await api('/api/settings/open-dir', {
+        method: 'POST', body: JSON.stringify({ key: b.dataset.open }),
+      });
+      $('#dirMsg').textContent = '已打开：' + r.dir;
+    } catch (e) { $('#dirMsg').textContent = e.message; }
+  };
+});
+document.querySelectorAll('[data-move]').forEach((b) => {
+  b.onclick = async () => {
+    if (!confirm(`把默认目录里的文件搬到当前设置的目录？\n\n已有同名子项会跳过，不覆盖。\n文件大的话要等一会儿，中途别关软件。`)) return;
+    b.disabled = true;
+    $('#dirMsg').textContent = '搬移中…（大目录可能要几分钟）';
+    try {
+      const r = await api('/api/settings/move-dir', {
+        method: 'POST', body: JSON.stringify({ key: b.dataset.move }),
+      });
+      $('#dirMsg').textContent = `搬完：成功 ${r.moved} 项`
+        + (r.skipped.length ? `，跳过 ${r.skipped.length} 项（同名已存在）` : '')
+        + '。重启后生效。';
+    } catch (e) {
+      $('#dirMsg').textContent = e.message;
+    } finally { b.disabled = false; }
+  };
+});
+$('#toggleKey').onclick = () => {
+  const inp = $('#apiKey');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('#toggleKey').textContent = show ? '隐藏' : '显示';
+};
+$('#llmToggleKey').onclick = () => {
+  const inp = $('#llmKey');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('#llmToggleKey').textContent = show ? '隐藏' : '显示';
+};
+$('#llmProvider').onchange = () => {
+  renderLlmPreset(true);
+  $('#dirty').textContent = '有改动未保存';
+};
+$('#vSaveBtn').onclick = save;
+$('#vTestBtn').onclick = testVision;
+$('#vProvider').onchange = () => {
+  renderVisionPreset(true);
+  $('#dirty').textContent = '有改动未保存';
+};
+$('#vToggleKey').onclick = () => {
+  const inp = $('#vKey');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('#vToggleKey').textContent = show ? '隐藏' : '显示';
+};
+['vBase', 'vModel', 'vKey'].forEach(id => {
+  $('#' + id).oninput = () => { $('#dirty').textContent = '有改动未保存'; };
+});
+['apiKey', 'baseUrl'].forEach(id => {
+  $('#' + id).oninput = () => { $('#dirty').textContent = '有改动未保存'; };
+});
+['llmBase', 'llmModel', 'llmKey'].forEach(id => {
+  $('#' + id).oninput = () => { $('#dirty').textContent = '有改动未保存'; };
+});
+
+(async () => {
+  checkHealth();
+  try {
+    await loadSettings();
+    await loadOwners();
+    refreshMineCount();
+  } catch (e) {
+    msg(`读取设置失败：${esc(e.message)}`, 'err');
+  }
+})();
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

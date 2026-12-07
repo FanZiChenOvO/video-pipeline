@@ -1,0 +1,155 @@
+# ============================================================
+# 素材标签受控词表 v1
+# ------------------------------------------------------------
+# 核心规则：标签只能从本文件取值，不能自由填写。
+# 想加新标签 → 先加到这里，再去打标签。否则同义词会泛滥
+# （"拉丝" / "粘稠拉长" / "能拉很长的丝" 变成三个标签，检索就废了）。
+#
+# 描述(description) 是自由文本，不是标签，不参与筛选，
+# 用于：人看素材、AI 语义搜索、判断能不能用。
+# ============================================================
+
+# ------------------------------------------------------------
+# 第一层：物理分库
+# 产品是分区，不是标签。不同产品的场景词完全不同
+# （藕粉有"荷塘/削片"，天麻有"采挖/切片"），混库会互相污染。
+# 目录：assets/{product}/{asset_type}/...
+# ------------------------------------------------------------
+libraries:
+  oufen:
+    label: 藕粉
+    asset_types: [broll, ai_talk, ai_hook]
+  tianma:
+    label: 天麻
+    asset_types: [broll, ai_talk, ai_hook]
+  common:
+    label: 通用（无产品露出，可跨产品复用）
+    asset_types: [broll, ai_hook]
+
+# ------------------------------------------------------------
+# 第二层：维度词表
+# ------------------------------------------------------------
+dimensions:
+
+  # ---------- 通用 ----------
+  asset_type:
+    label: 素材性质
+    values:
+      broll: 实拍镜头（零件，按画面检索）
+      ai_talk: AI 数字人口播（半成品，按主题检索）
+      ai_hook: AI 生成钩子（半成品）
+
+  role:
+    label: 可用位置
+    values:
+      hook: 开头钩子（0-3 秒抓人）
+      body: 中段过渡
+      proof: 证明段（工艺/产地/细节）
+      cta: 结尾引导下单
+
+  # ---------- 实拍镜头专用 ----------
+  shot_size:
+    label: 景别
+    values:
+      close: 特写（产品细节充满画面）
+      medium_close: 近景（半身/手部动作）
+      medium: 中景（人物+环境）
+      wide: 全景（环境交代）
+      empty: 空镜（无主体，过渡用）
+
+  action:
+    label: 动作场景
+    values:
+      brew: 冲泡
+      stretch: 拉丝
+      scoop: 挖粉/取粉
+      stir: 搅拌
+      pack: 包装/封口
+      weigh: 称重
+      raw_material: 原料形态（藕/天麻本体）
+      origin: 产地环境（荷塘/山地）
+      process: 加工过程（削片/切片/烘干）
+      display: 手持展示
+      unbox: 开箱/拆袋
+
+  subject:
+    label: 画面主体
+    values:
+      product: 产品本体
+      hand: 手部动作
+      person: 人物
+      environment: 环境
+      package: 包装
+
+  mood:
+    label: 情绪调性
+    values:
+      appetite: 食欲（诱人、浓郁）
+      clean: 干净（清爽、整洁）
+      healing: 治愈（温暖、舒缓）
+      trust: 可信（真实、专业）
+      busy: 忙碌（生产、发货）
+
+  motion:
+    label: 运镜
+    values:
+      static: 固定
+      handheld: 手持
+      push: 推近
+      pull: 拉远
+      pan: 摇移
+
+  # ---------- AI 内容专用 ----------
+  topic:
+    label: 内容主题
+    values:
+      origin_story: 产地溯源
+      craft: 古法工艺
+      how_to: 冲泡/食用方法
+      compare: 真假/优劣辨别
+      feedback: 用户反馈
+      scene: 场景种草（早餐/加班/送礼）
+      pain_point: 痛点直击
+
+  persona:
+    label: 口播形象 ID
+    note: 对应首帧人物图编号，生成时必须一致，否则人物会变脸
+    values: []   # 用了几张首帧图就在这里登记，如 p01 / p02
+
+  audio_source:
+    label: 音频来源
+    values:
+      tts: 已有 TTS 口播音频（数字人视频用这个）
+      native: 文生视频自带音频，无环境音（钩子用这个）
+      none: 无声
+
+  quality:
+    label: 可用等级
+    values:
+      ready: 一等可用，直接进片
+      review: 待优化，能用但需处理
+      dead: 废弃（保留记录，避免重复生成）
+
+# ------------------------------------------------------------
+# 每类素材的必填维度
+# ------------------------------------------------------------
+required_fields:
+  broll: [shot_size, action, subject, motion, role]
+  ai_talk: [topic, persona, audio_source, role]
+  ai_hook: [topic, audio_source, role]
+
+# ------------------------------------------------------------
+# 非标签的必需元数据（打标签时一起录）
+# ------------------------------------------------------------
+metadata_fields:
+  time_range:
+    label: 可用区间
+    note: 长视频必须记入点/出点（秒），否则剪不出 3 秒的镜头
+  description:
+    label: 画面描述
+    note: 一句话，格式固定为「主体 + 动作 + 环境 + 光线」，不写形容词堆砌
+    example: 白瓷碗里藕粉被热水冲开，透明胶质拉出细丝，暖光侧打
+  file:
+    label: 文件路径
+  created_at:
+    label: 入库时间

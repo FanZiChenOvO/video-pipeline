@@ -1,0 +1,403 @@
+// ============================================================================
+// 实例：OF-20261124-001 周年庆促销 · 藕粉
+// 带注释版。导入时注释会被自动剥掉，可以直接拖进「分镜配音」页
+// ----------------------------------------------------------------------------
+// 这份文件是文案的最终产物形态：
+//   1. script.full_text 是给人念的，audio.segments 是给机器逐段配音的
+//   2. shots 是给剪辑师看的画面清单，也是素材匹配器唯一的输入
+//   3. 所有秒数写 0，配完音程序自动按音频真实长度重排
+// ============================================================================
+{
+  "meta": {
+    "id": "OF-20261124-001",
+    "product": "oufen",
+    "account": "春泥家藕粉",
+    "title": "周年庆 99 元四罐 · 冲泡纠错版",
+    "status": "draft",
+    "version": 1,
+    "config_version": "v2",
+    "created_at": "2026-11-24T09:30:00+08:00"
+  },
+
+  "script": {
+    "title": "冲藕粉别再拿凉水浇了",
+    "full_text": "你现在冲藕粉，是不是还拿凉水一浇，全结成疙瘩，碗底一层白块？市面上三四十块一大罐的，多半掺了木薯粉，冲出来也稠，可喝完嘴里发干，一点藕香都没有。正确的做法是先倒一点凉水把粉化开，再一次性冲滚水，边冲边搅。你看，一下就变成透明胶质了，筷子挑起来能拉这么长的丝。我们家这个是江苏宝应削的片，一百斤鲜藕只出六斤粉，配料表上只有藕粉两个字。现在周年庆，99 块到手四大罐，点下面链接就能拍。",
+    "char_count": 167, // 不含标点的中文字数，tools/check_storyboard.py 会核对
+    "est_duration_sec": 30.4, // 按 5.5 字/秒估，真实时长以 audio.duration_sec 为准
+    "structure": ["hook", "pain", "solution", "proof", "proof", "cta"],
+    "source": {
+      "type": "corpus_rewrite", // 从既往语料改写，不是全新写
+      "refs": [] // 填参考的语料编号，方便回溯
+    }
+  },
+
+  "audio": {
+    "file": "",
+    "voice": "IndexTTS_2",
+    "duration_sec": 0,
+    "segments": [
+      {
+        // 0 · 钩子：一句质问，画面直接给失败现场
+        "text": "你现在冲藕粉，是不是还拿凉水一浇，全结成疙瘩，碗底一层白块？",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        // 1 · 痛点：三四十块一大罐 = 便宜有便宜的原因，比价逻辑
+        "text": "市面上三四十块一大罐的，多半掺了木薯粉，冲出来也稠，可喝完嘴里发干，一点藕香都没有。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        // 2 · 给方法：这一段是干货，观众愿意看完就靠它
+        "text": "正确的做法是先倒一点凉水把粉化开，再一次性冲滚水，边冲边搅。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        // 3 · 视觉证明：拉丝是最强说服点，全片最该实拍
+        "text": "你看，一下就变成透明胶质了，筷子挑起来能拉这么长的丝。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        // 4 · 产地与成本：一百斤出六斤，是价格锚点
+        "text": "我们家这个是江苏宝应削的片，一百斤鲜藕只出六斤粉，配料表上只有藕粉两个字。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        // 5 · 转化：数字给足，动作明确
+        "text": "现在周年庆，99 块到手四大罐，点下面链接就能拍。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      }
+    ]
+  },
+
+  "shots": [
+    {
+      "id": "S01",
+      "segment": 0, // 属于第 0 段，和 S02 平分这段音频的时长
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "你现在冲藕粉，是不是还拿凉水一浇，全结成疙瘩",
+      "visual": {
+        "description": "玻璃杯里结块的白色藕粉糊，筷子戳下去能顶到硬块，日光灯冷光直打，画面偏灰",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["brew"], // 冲泡类镜头
+          "subject": "product",
+          "mood": ["appetite"], // 虽然是反例，但仍是食物画面
+          "motion": "static",
+          "keywords": ["结块", "白块", "玻璃杯", "失败"]
+        },
+        "tags": ["brew", "product", "appetite"],
+        "overlay_text": "这也能叫藕粉？",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot", // 失败现场很难在素材库找到，直接补拍
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "拍一杯冲失败的结块藕粉，特写，筷子要能戳到硬块，冷光"
+      }
+    },
+    {
+      "id": "S02",
+      "segment": 0,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "碗底一层白块",
+      "visual": {
+        "description": "塑料碗倾斜，碗底白色结块沉淀，水被倒进水池，手部动作，俯拍",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["brew"],
+          "subject": "hand",
+          "mood": ["clean"], // 倒掉这个动作本身带清洁感
+          "motion": "handheld",
+          "keywords": ["倒掉", "水池", "碗底"]
+        },
+        "tags": ["brew", "hand"],
+        "overlay_text": "",
+        "need_audio": true // 倒水声能强化"真难吃"的感受
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library", // 水池倒掉的空镜素材库里应该有
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "倒掉液体的手部动作，俯拍，能看到碗底残留"
+      }
+    },
+    {
+      "id": "S03",
+      "segment": 1,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "市面上三四十块一大罐的，多半掺了木薯粉",
+      "visual": {
+        "description": "超市货架上并排的廉价藕粉罐，手伸进取下一罐翻看背面，顶光",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display", "pack"],
+          "subject": "package",
+          "mood": ["busy"],
+          "motion": "handheld",
+          "keywords": ["货架", "配料表", "罐装"]
+        },
+        "tags": ["display", "package"],
+        "overlay_text": "看配料表",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "货架前取罐翻看背标的动作，要能看出在看配料表"
+      }
+    },
+    {
+      "id": "S04",
+      "segment": 1,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "冲出来也稠，可喝完嘴里发干",
+      "visual": {
+        "description": "人物喝一口后眉头皱起，把杯子推远，室内自然光，半身",
+        "shot_size": "medium",
+        "match": {
+          "asset_type": "broll",
+          "action": ["brew"],
+          "subject": "person",
+          "mood": ["trust"], // 真实喝、真实反应
+          "motion": "static",
+          "keywords": ["皱眉", "推远", "真实反应"]
+        },
+        "tags": ["brew", "person", "trust"],
+        "overlay_text": "嘴里发干",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate", "rewrite_shot"],
+        "missing_hint": "真人试喝后皱眉的真实反应，别演过头；找不到就改成只拍杯子被推开"
+      }
+    },
+    {
+      "id": "S05",
+      "segment": 2,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "先倒一点凉水把粉化开",
+      "visual": {
+        "description": "白瓷碗里干藕粉，少量凉水倒入，勺子快速搅成无颗粒的糊状，暖光侧打",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["stir"],
+          "subject": "product",
+          "mood": ["clean"],
+          "motion": "static",
+          "keywords": ["凉水", "化开", "搅拌", "白瓷碗"]
+        },
+        "tags": ["stir", "product", "clean"],
+        "overlay_text": "第一步：少量凉水化开",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library", // 这是常拍镜头，库里大概率有
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "少量凉水化粉 + 搅成糊，特写，能看清没有颗粒"
+      }
+    },
+    {
+      "id": "S06",
+      "segment": 2,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "再一次性冲滚水，边冲边搅",
+      "visual": {
+        "description": "水壶高举，滚水冲入碗中，白色水雾升起，糊状瞬间变半透明，逆光让雾气清晰",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["brew"],
+          "subject": "product",
+          "mood": ["appetite"],
+          "motion": "static",
+          "keywords": ["滚水", "水雾", "逆光", "变透明"]
+        },
+        "tags": ["brew", "product", "appetite"],
+        "overlay_text": "第二步：滚水一冲",
+        "need_audio": true // 冲水声是全片最好的 ASMR 点
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "滚水冲入瞬间起雾，逆光拍，能看到从白变透明"
+      }
+    },
+    {
+      "id": "S07",
+      "segment": 3,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "筷子挑起来能拉这么长的丝",
+      "visual": {
+        "description": "筷子从碗中挑起透明胶质，拉丝悬垂不断，逆光让胶质透亮，背景深色",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["stretch"], // 拉丝是核心动作标签
+          "subject": "product",
+          "mood": ["appetite", "trust"],
+          "motion": "push",
+          "keywords": ["拉丝", "筷子", "透明", "悬垂"]
+        },
+        "tags": ["stretch", "product", "appetite"],
+        "overlay_text": "能拉丝才算纯藕粉",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "核心镜头，必须实拍。筷子挑拉丝悬垂 2 秒以上，逆光深底"
+      }
+    },
+    {
+      "id": "S08",
+      "segment": 4,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "我们家这个是江苏宝应削的片",
+      "visual": {
+        "description": "老师傅手持刀贴着藕身削下薄片，薄片卷曲落下，特写刀口与手部，暖光",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["process"],
+          "subject": "hand",
+          "mood": ["trust"],
+          "motion": "handheld",
+          "keywords": ["刀削", "藕片", "老师傅", "宝应"]
+        },
+        "tags": ["process", "hand", "trust"],
+        "overlay_text": "江苏宝应 · 手工刀削",
+        "need_audio": true // 削片的沙沙声很有质感
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library", // 产地素材应该已有，优先库
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "substitute"],
+        "missing_hint": "老人手持刀削藕片，特写刀口和卷曲的薄片，要能看出是手工不是机器"
+      }
+    },
+    {
+      "id": "S09",
+      "segment": 4,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "一百斤鲜藕只出六斤粉，配料表只有藕粉两个字",
+      "visual": {
+        "description": "电子秤上称量藕粉，显示屏数字清晰，旁边放着带泥的鲜藕做参照，自然光",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["weigh", "raw_material"],
+          "subject": "product",
+          "mood": ["trust"],
+          "motion": "static",
+          "keywords": ["电子秤", "称重", "鲜藕", "配料表"]
+        },
+        "tags": ["weigh", "product", "trust"],
+        "overlay_text": "100 斤藕 → 6 斤粉",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "秤上称粉，数字要能看清；旁边放鲜藕对比"
+      }
+    },
+    {
+      "id": "S10",
+      "segment": 5,
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "cta",
+      "narration": "99 块到手四大罐，点下面链接就能拍",
+      "visual": {
+        "description": "四罐产品并排摆在木桌上，前面一碗冲好的藕粉冒着热气，暖光，俯拍微斜",
+        "shot_size": "medium",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["appetite", "trust"],
+          "motion": "static",
+          "keywords": ["四罐", "成品碗", "木桌", "周年庆"]
+        },
+        "tags": ["display", "package", "appetite"],
+        "overlay_text": "周年庆 · 99 元 4 罐",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "四罐同框 + 一碗成品，结尾定版用；罐子要新，标签朝镜头"
+      }
+    }
+  ],
+
+  "checks": {
+    "duration_ok": null,
+    "char_count_ok": null,
+    "structure_complete": null,
+    "timeline_continuous": null,
+    "banned_words_found": [],
+    "warnings": ["S07 拉丝是全片最强说服点，建议实拍", "S01/S04 是反例镜头，别用 AI 生成，容易假"]
+  }
+}

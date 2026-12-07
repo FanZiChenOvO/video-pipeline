@@ -1,0 +1,240 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://chunnijia.local/schema/storyboard.schema.json",
+  "title": "分镜脚本",
+  "description": "文案定稿后的唯一产物。同一份文件有两种视图：渲染成表格给剪辑师看大纲，程序读它去挂素材、生成工程。",
+  "type": "object",
+  "required": ["meta", "script", "audio", "shots"],
+  "additionalProperties": false,
+
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["id", "product", "account", "status", "version"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]{2,4}-[0-9]{8}-[0-9]{3}$",
+          "description": "编号规则：产品码-日期-序号，如 OF-20261123-001"
+        },
+        "product": {
+          "type": "string",
+          "description": "对应 config/products.yaml 的 key。不用 enum，新增产品时不必改 schema"
+        },
+        "account": { "type": "string", "description": "发布账号" },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "approved", "assets_ready", "rendered", "published", "dropped"],
+          "description": "draft=待审 approved=文案已定 assets_ready=素材齐 rendered=工程已出 published=已发 dropped=废弃"
+        },
+        "version": { "type": "integer", "minimum": 1 },
+        "config_version": {
+          "type": "string",
+          "description": "生成时用的规则版本，出问题可回溯是哪版规则导致的"
+        },
+        "created_at": { "type": "string", "format": "date-time" },
+        "reviewed_at": { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "script": {
+      "type": "object",
+      "required": ["full_text", "char_count", "structure"],
+      "properties": {
+        "title": { "type": "string", "description": "内部标题，用于检索，不对外" },
+        "full_text": { "type": "string", "description": "完整口播文案，一段到底，不要分段标记" },
+        "char_count": { "type": "integer", "description": "中文字符数（不含标点）" },
+        "est_duration_sec": { "type": "number", "description": "按语速估算的时长，仅初审用，以 audio.duration_sec 为准" },
+        "structure": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["hook", "pain", "solution", "proof", "cta"] },
+          "description": "实际用到的结构段，用于检查结构是否完整"
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "enum": ["corpus_rewrite", "ai_fresh", "manual"], "description": "corpus_rewrite=改写既往文案" },
+            "refs": { "type": "array", "items": { "type": "string" }, "description": "参考的语料编号，便于追溯改写来源" }
+          }
+        }
+      }
+    },
+
+    "audio": {
+      "type": "object",
+      "description": "口播音频是整条片子的主轴。shots 的 start/end 必须来自这里的 segments，不能先拍脑袋定秒数。",
+      "required": ["duration_sec", "segments"],
+      "properties": {
+        "file": { "type": "string", "description": "音频相对路径" },
+        "voice": { "type": "string", "description": "TTS 音色 ID" },
+        "duration_sec": { "type": "number", "description": "音频真实时长，硬上限由 rules.yaml 的 max_duration_sec 校验" },
+        "segments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["start", "end", "text"],
+            "properties": {
+              "start": { "type": "number", "minimum": 0 },
+              "end": { "type": "number", "minimum": 0 },
+              "text": { "type": "string", "description": "这一句的口播原文，就是该镜的字幕" }
+            }
+          }
+        }
+      }
+    },
+
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "description": "一个 segment 至少对应一个镜头，也可以一镜跨多句。时间轴必须连续、不能有空隙。",
+      "items": {
+        "type": "object",
+        "required": ["id", "segment", "start", "end", "role", "narration", "visual", "asset"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^S[0-9]{2}$" },
+          "segment": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "归属第几段口播（从 0 开始，对应 audio.segments 的下标）。配音完成后按这个字段把每段时长分配给段内的镜头。"
+          },
+          "weight": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "同一段内多个镜头的时长权重，默认 1 表示均分。想让某个镜头占更久就调大。"
+          },
+          "start": { "type": "number", "minimum": 0, "description": "配音完成后由程序重算，写 0 即可" },
+          "end": { "type": "number", "minimum": 0, "description": "配音完成后由程序重算，写 0 即可" },
+          "duration": { "type": "number", "minimum": 0, "description": "配音完成后由程序重算，写 0 即可" },
+          "role": { "type": "string", "enum": ["hook", "body", "proof", "cta"] },
+          "narration": { "type": "string", "description": "这一段的口播原句，与 audio.segments 对齐" },
+
+          "visual": {
+            "type": "object",
+            "required": ["description"],
+            "properties": {
+              "description": {
+                "type": "string",
+                "description": "画面描述，固定格式「主体+动作+环境+光线」。找素材的人只看这一行就要知道要什么"
+              },
+              "shot_size": {
+                "type": "string",
+                "enum": ["close", "medium_close", "medium", "wide", "empty"]
+              },
+              "tags": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "检索素材库用的标签，必须来自 config/tags.yaml 的词表"
+              },
+              "match": {
+                "type": "object",
+                "description": "素材匹配指令。所有标签值必须取自 config/tags.yaml；匹配器按这里硬过滤 + 排序，不做语义猜测",
+                "properties": {
+                  "asset_type": {
+                    "type": "string",
+                    "enum": ["broll", "ai_talk", "ai_hook"],
+                    "description": "去哪类素材库找：broll=实拍镜头 ai_talk=数字人口播 ai_hook=AI生成钩子"
+                  },
+                  "action": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "动作场景（brew/stretch/scoop/stir/pack/weigh/raw_material/origin/process/display/unbox），任一命中即可"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "description": "画面主体（product/hand/person/environment/package）"
+                  },
+                  "mood": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "情绪调性（appetite/clean/healing/trust/busy），用于排序不用过滤"
+                  },
+                  "motion": {
+                    "type": "string",
+                    "description": "运镜（static/handheld/push/pull/pan）"
+                  },
+                  "topic": {
+                    "type": "string",
+                    "description": "内容主题，AI 素材必填（origin_story/craft/how_to/compare/feedback/scene/pain_point）"
+                  },
+                  "persona": {
+                    "type": "string",
+                    "description": "口播形象 ID，如 p01。数字人镜头必须与首帧图一致，否则会换脸"
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "语义搜索词。专有名词、可见细节、数字都放这里，用于标签命中后的二次排序"
+                  }
+                }
+              },
+              "overlay_text": { "type": "string", "description": "画面字幕/花字，没有就留空" },
+              "need_audio": { "type": "boolean", "description": "这一镜要不要保留素材原声（钩子镜常为 true）" }
+            }
+          },
+
+          "asset": {
+            "type": "object",
+            "required": ["status"],
+            "properties": {
+              "status": { "type": "string", "enum": ["matched", "missing", "generated", "skipped"] },
+              "source": { "type": "string", "enum": ["library", "manual", "ai", "none"] },
+              "preferred_source": {
+                "type": "string",
+                "enum": ["library", "shoot", "ai"],
+                "description": "优先从哪来：library=素材库里找 shoot=需要补拍 ai=直接生成。匹配器先按这个来，找不到再降级"
+              },
+              "ref": { "type": "string", "description": "素材库里的 asset_id，或文件相对路径" },
+              "in": { "type": "number", "description": "素材入点（秒）" },
+              "out": { "type": "number", "description": "素材出点（秒）。out-in 必须 >= 镜头时长，否则会不够用" },
+
+              "fill_options": {
+                "type": "array",
+                "description": "素材缺失时给出的补全方案，一次性列全，不要让用户一镜一镜被问",
+                "items": {
+                  "type": "string",
+                  "enum": ["ai_generate", "self_find", "substitute", "rewrite_shot"]
+                }
+              },
+              "missing_hint": {
+                "type": "string",
+                "description": "缺这个素材时，要拍/要找的具体东西，写到能直接照着做"
+              },
+
+              "gen": {
+                "type": "object",
+                "description": "AI 生成参数。等晨羽智云 API 确认后填充，现在只做占位",
+                "properties": {
+                  "platform": { "type": "string", "description": "如 chenyu" },
+                  "mode": {
+                    "type": "string",
+                    "enum": ["image_to_video", "text_to_video", "video_reference"],
+                    "description": "image_to_video=首帧图+音频出口播 text_to_video=文生视频（钩子）"
+                  },
+                  "ref_image": { "type": "string", "description": "首帧人物图路径" },
+                  "audio_in": { "type": "string", "description": "驱动口播的 TTS 音频路径" },
+                  "prompt": { "type": "string", "description": "标准提示词，由首帧图分析生成" },
+                  "params": { "type": "object", "description": "平台参数，待 API 文档确认" },
+                  "attempts": { "type": "integer", "description": "抽卡次数，用于统计成功率" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "checks": {
+      "type": "object",
+      "description": "自检结果。不合格的稿子不进入人工审核环节，减少无效审阅",
+      "properties": {
+        "duration_ok": { "type": "boolean" },
+        "char_count_ok": { "type": "boolean" },
+        "structure_complete": { "type": "boolean" },
+        "timeline_continuous": { "type": "boolean", "description": "shots 时间轴是否首尾相接无空隙" },
+        "banned_words_found": { "type": "array", "items": { "type": "string" } },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "meta": {
+    "id": "OF-20261123-001",
+    "product": "oufen",
+    "account": "春泥家藕粉",
+    "title": "真假藕粉对比·手工刀削",
+    "status": "draft",
+    "version": 1,
+    "config_version": "v1",
+    "created_at": "2026-11-23T09:00:00+08:00"
+  },
+  "script": {
+    "title": "真假藕粉对比",
+    "full_text": "你买的藕粉，冲出来稀得像水，喝着还有股生粉味，那根本不是藕粉，那是淀粉兑的。真正的纯藕粉，是老师傅拿着刀，一片一片从鲜藕上削下来的，削完自然晾干，不是机器打粉烘出来的。你看这个颜色，灰白里带点红，看着不起眼，可一冲就变成透明的胶质，筷子一挑能拉出长长的丝。市面上很多藕粉掺了木薯粉，冲出来也稠，但没有藕的清香，喝完嘴里发干。我们家这个是宝应那边的老手艺，一百斤鲜藕只出六斤粉，削下来的片能看见藕的纹路。想试试的，点下面链接，收到先看配料表，只有藕粉两个字，你就放心冲。",
+    "char_count": 227,
+    "structure": ["hook", "solution", "proof", "pain", "proof", "cta"],
+    "source": { "type": "corpus_rewrite", "refs": [] }
+  },
+  "audio": {
+    "file": "",
+    "voice": "IndexTTS_2",
+    "duration_sec": 0,
+    "segments": [
+      {
+        "text": "你买的藕粉，冲出来稀得像水，喝着还有股生粉味，那根本不是藕粉，那是淀粉兑的。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      },
+      {
+        "text": "真正的纯藕粉，是老师傅拿着刀，一片一片从鲜藕上削下来的，削完自然晾干，不是机器打粉烘出来的。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      },
+      {
+        "text": "你看这个颜色，灰白里带点红，看着不起眼，可一冲就变成透明的胶质，筷子一挑能拉出长长的丝。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      },
+      {
+        "text": "市面上很多藕粉掺了木薯粉，冲出来也稠，但没有藕的清香，喝完嘴里发干。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      },
+      {
+        "text": "我们家这个是宝应那边的老手艺，一百斤鲜藕只出六斤粉，削下来的片能看见藕的纹路。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      },
+      {
+        "text": "想试试的，点下面链接，收到先看配料表，只有藕粉两个字，你就放心冲。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "S01", "segment": 0, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "你买的藕粉，冲出来稀得像水",
+      "visual": {
+        "description": "透明玻璃杯里稀薄的白色液体，几乎看不到胶质，日光灯冷光直打，画面偏灰",
+        "shot_size": "close",
+        "tags": ["brew", "product", "appetite"],
+        "overlay_text": "这真是藕粉？",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["ai_generate", "self_find"],
+        "missing_hint": "拍一杯冲失败的稀藕粉，特写，能看出水感"
+      }
+    },
+    {
+      "id": "S02", "segment": 0, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "喝着还有股生粉味，那是淀粉兑的",
+      "visual": {
+        "description": "倒掉的稀液体流进水池，手部动作，俯拍",
+        "shot_size": "medium_close",
+        "tags": ["brew", "hand"],
+        "overlay_text": "淀粉兑的",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["ai_generate", "self_find"],
+        "missing_hint": "倒掉一杯液态物的手部动作"
+      }
+    },
+    {
+      "id": "S03", "segment": 1, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "真正的纯藕粉，是老师傅拿着刀一片一片削下来的",
+      "visual": {
+        "description": "老师傅手持刀贴着藕身削下薄片，特写，手掌和刀的运动清晰，暖光",
+        "shot_size": "close",
+        "tags": ["process", "hand", "trust"],
+        "overlay_text": "手工刀削",
+        "need_audio": true
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "最好实拍：老人手持刀削藕片，特写刀口和薄片"
+      }
+    },
+    {
+      "id": "S04", "segment": 1, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "削完自然晾干，不是机器打粉烘出来的",
+      "visual": {
+        "description": "竹匾上摊开的藕片薄片，自然光，能看到片状纹理和半透明感",
+        "shot_size": "medium",
+        "tags": ["process", "origin", "clean"],
+        "overlay_text": "自然晾干",
+        "need_audio": true
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate", "substitute"],
+        "missing_hint": "竹匾或筛子上摊开的白色薄片，自然光"
+      }
+    },
+    {
+      "id": "S05", "segment": 2, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "你看这个颜色，灰白里带点红",
+      "visual": {
+        "description": "干燥藕粉堆在浅色碗中，特写俯拍，能看清灰白带淡红的颗粒感",
+        "shot_size": "close",
+        "tags": ["product", "raw_material", "appetite"],
+        "overlay_text": "灰白带红",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "干藕粉堆碗里，俯拍特写，要看清颜色不纯白"
+      }
+    },
+    {
+      "id": "S06", "segment": 2, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "一冲就变成透明胶质，筷子一挑能拉出长长的丝",
+      "visual": {
+        "description": "筷子从碗里挑起透明胶质，拉丝悬挂不断，逆光让胶质透亮",
+        "shot_size": "close",
+        "tags": ["stretch", "product", "appetite"],
+        "overlay_text": "能拉丝",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "核心镜头，最好实拍：筷子挑拉丝，逆光"
+      }
+    },
+    {
+      "id": "S07", "segment": 3, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "市面上很多藕粉掺了木薯粉，冲出来也稠",
+      "visual": {
+        "description": "两碗冲好的藕粉并排，一碗清澈透亮，一碗浑浊发白，同光位对比",
+        "shot_size": "medium",
+        "tags": ["brew", "compare"],
+        "overlay_text": "左边才是真的",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate", "substitute"],
+        "missing_hint": "两碗对比，必须同光位同角度，否则没有说服力"
+      }
+    },
+    {
+      "id": "S08", "segment": 4, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "我们家这个是宝应那边的老手艺",
+      "visual": {
+        "description": "荷塘全景，夏末荷叶连片，清晨薄雾，环境交代镜头",
+        "shot_size": "wide",
+        "tags": ["origin", "environment", "trust"],
+        "overlay_text": "江苏宝应",
+        "need_audio": true
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "荷塘环境镜头，可以是旧素材或去产地补拍"
+      }
+    },
+    {
+      "id": "S09", "segment": 4, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "一百斤鲜藕只出六斤粉",
+      "visual": {
+        "description": "电子秤上称量藕粉，数字清晰可见，旁边放着鲜藕做参照",
+        "shot_size": "medium_close",
+        "tags": ["weigh", "process", "trust"],
+        "overlay_text": "100 斤藕出 6 斤粉",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "秤上称粉的画面，数字要能看清"
+      }
+    },
+    {
+      "id": "S10", "segment": 5, "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "cta",
+      "narration": "点下面链接，收到先看配料表",
+      "visual": {
+        "description": "冲好的一碗藕粉放在木桌上，旁边是产品包装，勺子舀起一勺，暖光",
+        "shot_size": "medium_close",
+        "tags": ["display", "product", "package"],
+        "overlay_text": "看配料表",
+        "need_audio": false
+      },
+      "asset": { "status": "missing", "source": "none",
+        "fill_options": ["self_find", "ai_generate"],
+        "missing_hint": "成品碗 + 包装同框，结尾定版用"
+      }
+    }
+  ],
+  "checks": {
+    "duration_ok": null,
+    "char_count_ok": true,
+    "structure_complete": true,
+    "timeline_continuous": null,
+    "banned_words_found": [],
+    "warnings": ["S03/S06/S07 是核心说服镜头，建议实拍不要用 AI 生成"]
+  }
+}

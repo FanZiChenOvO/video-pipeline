@@ -1,0 +1,763 @@
+{
+  "meta": {
+    "id": "OF-20261125-001",
+    "product": "oufen",
+    "account": "春泥家藕粉",
+    "title": "两种粉只说一种 · 配料表验证版",
+    "status": "draft",
+    "version": 1,
+    "config_version": "v2",
+    "created_at": "2026-11-25T11:50:00+08:00"
+  },
+
+  "script": {
+    "title": "家里有两种粉，过了四十最好都常备着",
+    "full_text": "家里有两种粉，过了四十岁最好都常备着。今天只说第一种，第二种说了你也买不到。这第一种就是纯藕粉，可市面上十罐里八罐不是。你先别听我说，回厨房把家里那罐翻过来看配料表。第一位写着食用淀粉的，那就不是纯藕粉。真的纯藕粉，配料表上就俩字，莲藕。滚水一冲就化开，冲不开结疙瘩的，多半掺了东西。咱家用的是江苏宝应的九孔美人老红藕。我们这儿是蕻质土，土松，藕在泥里不挤。老红藕一年就一季，霜降之后才下塘挖。挖回来清洗六遍以上，去根去蒂，只留中间那一段。老师傅一片一片手工刀削，削出来像鹅毛雪片那么薄。削完摊在门口，太阳底下自然晒干。十五斤老红藕，才出这么一斤粉。以前在中间商手里买一罐的钱，在咱们这儿能拿四大罐。算下来一天还不到一块钱。新朋友就抱着退货的态度下一单，不满意直接退，来回运费我出。点我头像进直播间，我当场冲一碗给你看。",
+    "char_count": 321,
+    "est_duration_sec": 62.0,
+    "structure": ["hook", "proof", "proof", "proof", "solution", "cta"],
+    "source": {
+      "type": "corpus_rewrite",
+      "refs": ["E444", "E436", "E431", "E389", "E138", "E443", "E005", "#071", "#016", "#445"]
+    }
+  },
+
+  "audio": {
+    "file": "",
+    "voice": "IndexTTS_2",
+    "duration_sec": 0,
+    "segments": [
+      {
+        "text": "家里有两种粉，过了四十岁最好都常备着。今天只说第一种，第二种说了你也买不到。这第一种就是纯藕粉，可市面上十罐里八罐不是。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        "text": "你先别听我说，回厨房把家里那罐翻过来看配料表。第一位写着食用淀粉的，那就不是纯藕粉。真的纯藕粉，配料表上就俩字，莲藕。滚水一冲就化开，冲不开结疙瘩的，多半掺了东西。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        "text": "咱家用的是江苏宝应的九孔美人老红藕。我们这儿是蕻质土，土松，藕在泥里不挤。老红藕一年就一季，霜降之后才下塘挖。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        "text": "挖回来清洗六遍以上，去根去蒂，只留中间那一段。老师傅一片一片手工刀削，削出来像鹅毛雪片那么薄。削完摊在门口，太阳底下自然晒干。十五斤老红藕，才出这么一斤粉。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        "text": "以前在中间商手里买一罐的钱，在咱们这儿能拿四大罐。算下来一天还不到一块钱。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      },
+      {
+        "text": "新朋友就抱着退货的态度下一单，不满意直接退，来回运费我出。点我头像进直播间，我当场冲一碗给你看。",
+        "start": 0, "end": 0, "duration": 0, "file": ""
+      }
+    ]
+  },
+
+  "shots": [
+    {
+      "id": "S01",
+      "segment": 0,
+      "weight": 17,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "家里有两种粉，过了四十岁最好都常备着。",
+      "visual": {
+        "description": "厨房台面并排放两只白瓷碟，各盛一小堆粉，手从画面外伸进来把第二只往后推，晨光侧打",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "product",
+          "mood": ["clean"],
+          "motion": "static",
+          "keywords": ["两只碟", "两种粉", "台面", "对比"]
+        },
+        "tags": ["display", "product", "clean"],
+        "overlay_text": "两种粉",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "两只白瓷碟各放一小堆藕粉，并排在浅色厨房台面上，手推第二只碟出焦，自然侧光"
+      }
+    },
+    {
+      "id": "S02",
+      "segment": 0,
+      "weight": 17,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "今天只说第一种，第二种说了你也买不到。",
+      "visual": {
+        "description": "镜头跟着第二只碟被推出焦外，画面只剩第一只碟清楚，一只手把一只空碗摆到它旁边，浅景深",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "hand",
+          "mood": ["clean"],
+          "motion": "static",
+          "keywords": ["空碗", "摆放", "焦外", "只留一个"]
+        },
+        "tags": ["display", "hand", "clean"],
+        "overlay_text": "只说第一种",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "同一机位续拍，把第二只碟推远到焦外，手放一只空碗进画面"
+      }
+    },
+    {
+      "id": "S03",
+      "segment": 0,
+      "weight": 20,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "hook",
+      "narration": "这第一种就是纯藕粉，可市面上十罐里八罐不是。",
+      "visual": {
+        "description": "台面上一次摆开五只不同小罐，手挨个翻过来看罐背，翻到第三只停住摇头，顶光",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "hand",
+          "mood": ["trust"],
+          "motion": "handheld",
+          "keywords": ["一排罐子", "翻看", "摇头", "挑出"]
+        },
+        "tags": ["display", "hand", "trust"],
+        "overlay_text": "十罐八罐不是",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "五只小罐横排在台面，手逐只翻转看背面标签，第三只停手摇头，手持微晃"
+      }
+    },
+    {
+      "id": "S04",
+      "segment": 1,
+      "weight": 10,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "你先别听我说，回厨房把家里那罐翻过来看配料表。",
+      "visual": {
+        "description": "一只手拿起自家藕粉罐，手腕一翻把罐底举到镜头前，罐身填满画面，自然光",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["trust"],
+          "motion": "handheld",
+          "keywords": ["翻罐子", "罐底", "举起", "手中"]
+        },
+        "tags": ["display", "package", "trust"],
+        "overlay_text": "翻过来看",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "手持藕粉罐翻转、背面朝向镜头，近景，罐体完整无遮挡"
+      }
+    },
+    {
+      "id": "S05",
+      "segment": 1,
+      "weight": 11,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "（同上句后半）看配料表这几个字",
+      "visual": {
+        "description": "特写罐身标签背面，手指点在「配料」两个字上停住，镜头缓慢推近，冷白光",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["trust"],
+          "motion": "push",
+          "keywords": ["配料表", "手指", "标签特写"]
+        },
+        "tags": ["display", "package", "trust"],
+        "overlay_text": "配料表",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "标签背面特写，手指落在「配料」两字上，缓推，字迹清晰可读"
+      }
+    },
+    {
+      "id": "S06",
+      "segment": 1,
+      "weight": 17,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "第一位写着食用淀粉的，那就不是纯藕粉。",
+      "visual": {
+        "description": "换一只别家藕粉罐，同一机位特写标签，手指沿第一行字往下划并停住，冷光",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["trust"],
+          "motion": "static",
+          "keywords": ["食用淀粉", "配料第一位", "别家罐", "对比"]
+        },
+        "tags": ["display", "package", "trust"],
+        "overlay_text": "第一位：食用淀粉",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "别家藕粉罐背面配料表特写，第一行需能看清「食用淀粉」，手指沿行划过停住"
+      }
+    },
+    {
+      "id": "S07",
+      "segment": 1,
+      "weight": 14,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "真的纯藕粉，配料表上就俩字，莲藕。",
+      "visual": {
+        "description": "切回自家罐特写，镜头推到只剩「莲藕」两个字填满画面，其余虚化，白光",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["trust"],
+          "motion": "push",
+          "keywords": ["莲藕两个字", "配料干净", "特写"]
+        },
+        "tags": ["display", "package", "trust"],
+        "overlay_text": "就俩字：莲藕",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "自家罐配料栏推到满屏，只有「莲藕」两字清楚，四周虚化"
+      }
+    },
+    {
+      "id": "S08",
+      "segment": 1,
+      "weight": 20,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "滚水一冲就化开，冲不开结疙瘩的，多半掺了东西。",
+      "visual": {
+        "description": "两只玻璃碗并排，左边冲自家粉、右边冲别家粉，同一壶滚水同时浇下，右边立刻抱成团，热气升起",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["brew"],
+          "subject": "product",
+          "mood": ["appetite"],
+          "motion": "static",
+          "keywords": ["两只碗", "同时冲水", "结疙瘩", "对比"]
+        },
+        "tags": ["brew", "product", "appetite"],
+        "overlay_text": "一冲就知道",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "两只透明玻璃碗并排，同一壶滚水同时浇入，左碗化开拉丝、右碗结块抱团，一镜到底不剪"
+      }
+    },
+    {
+      "id": "S09",
+      "segment": 2,
+      "weight": 17,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "咱家用的是江苏宝应的九孔美人老红藕。",
+      "visual": {
+        "description": "藕塘边木板上横放刚拔出的整根带泥老红藕，手抹掉一段泥露出藕身，天光散射",
+        "shot_size": "medium",
+        "match": {
+          "asset_type": "broll",
+          "action": ["raw_material"],
+          "subject": "product",
+          "mood": ["trust"],
+          "motion": "static",
+          "keywords": ["整根藕", "带泥", "木板", "产地"]
+        },
+        "tags": ["raw_material", "product", "trust"],
+        "overlay_text": "江苏宝应 · 九孔美人老红藕",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "整根带泥老红藕横放木板，手抹泥露出藕身，塘边环境，自然散射光"
+      }
+    },
+    {
+      "id": "S10",
+      "segment": 2,
+      "weight": 20,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "我们这儿是蕻质土，土松，藕在泥里不挤。",
+      "visual": {
+        "description": "塘泥特写，手抓一把泥捏开再松开，泥团应声散落，背景是整片藕塘，斜阳",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["origin"],
+          "subject": "hand",
+          "mood": ["trust"],
+          "motion": "handheld",
+          "keywords": ["塘泥", "捏开", "松土", "藕塘"]
+        },
+        "tags": ["origin", "hand", "trust"],
+        "overlay_text": "蕻质土",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "手抓塘泥捏开即散，特写，背景可见藕塘水面"
+      }
+    },
+    {
+      "id": "S11",
+      "segment": 2,
+      "weight": 16,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "老红藕一年就一季，霜降之后才下塘挖。",
+      "visual": {
+        "description": "霜降后的塘面泛白，人穿防水裤下塘，脚踩进泥里往上拔藕，远处芦苇枯黄",
+        "shot_size": "wide",
+        "match": {
+          "asset_type": "broll",
+          "action": ["origin"],
+          "subject": "person",
+          "mood": ["busy"],
+          "motion": "handheld",
+          "keywords": ["下塘", "挖藕", "霜降", "藕塘全景"]
+        },
+        "tags": ["origin", "person", "busy"],
+        "overlay_text": "一年一季",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "人穿防水裤在藕塘泥里拔藕，全景带环境，秋冬枯苇"
+      }
+    },
+    {
+      "id": "S12",
+      "segment": 3,
+      "weight": 20,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "挖回来清洗六遍以上，去根去蒂，只留中间那一段。",
+      "visual": {
+        "description": "高压水枪冲洗整根藕，水花四溅泥水顺流而下，切到砧板刀落剁下藕节推到一边",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["process"],
+          "subject": "hand",
+          "mood": ["busy"],
+          "motion": "handheld",
+          "keywords": ["冲洗", "去藕节", "砧板", "刀切"]
+        },
+        "tags": ["process", "hand", "busy"],
+        "overlay_text": "六遍 · 只留中段",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "水枪冲洗藕身泥水飞溅，接刀剁藕节推到一边，两个动作都要有"
+      }
+    },
+    {
+      "id": "S13",
+      "segment": 3,
+      "weight": 11,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "老师傅一片一片手工刀削，削出来像鹅毛雪片那么薄。",
+      "visual": {
+        "description": "老师傅侧身，左手托一团捏成团的白色湿粉，右手持刀斜推削下，动作连续",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["process"],
+          "subject": "person",
+          "mood": ["trust"],
+          "motion": "static",
+          "keywords": ["手工刀削", "湿粉团", "老师傅", "削片"]
+        },
+        "tags": ["process", "person", "trust"],
+        "overlay_text": "手工刀削",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "老师傅托白色湿粉团持刀削片，侧身近景，手部动作清楚，注意削的是湿粉团不是藕"
+      }
+    },
+    {
+      "id": "S14",
+      "segment": 3,
+      "weight": 11,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "（同上句后半）削出来像鹅毛雪片那么薄",
+      "visual": {
+        "description": "特写削下来的薄片一片接一片落进竹匾，片片分明不粘连，侧光显出厚度",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["process"],
+          "subject": "hand",
+          "mood": ["clean"],
+          "motion": "static",
+          "keywords": ["削片落下", "竹匾", "片状", "薄片"]
+        },
+        "tags": ["process", "hand", "clean"],
+        "overlay_text": "鹅毛雪片",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "削下的藕粉薄片落进竹匾，特写，片片分开不粘连，侧光显薄"
+      }
+    },
+    {
+      "id": "S15",
+      "segment": 3,
+      "weight": 14,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "削完摊在门口，太阳底下自然晒干。",
+      "visual": {
+        "description": "门口一长排竹匾铺满白片，逆光下热浪轻微晃动，手把竹匾往太阳下推半步",
+        "shot_size": "wide",
+        "match": {
+          "asset_type": "broll",
+          "action": ["process"],
+          "subject": "environment",
+          "mood": ["healing"],
+          "motion": "handheld",
+          "keywords": ["晒场", "竹匾", "太阳", "门口"]
+        },
+        "tags": ["process", "environment", "healing"],
+        "overlay_text": "太阳晒干",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "门口一排竹匾晒藕粉片，逆光，能看到空气热浪，手推匾"
+      }
+    },
+    {
+      "id": "S16",
+      "segment": 3,
+      "weight": 13,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "proof",
+      "narration": "十五斤老红藕，才出这么一斤粉。",
+      "visual": {
+        "description": "同一台电子秤，左边一堆带泥老红藕、右边一小堆白粉，分两次称，镜头推近读数",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["weigh"],
+          "subject": "product",
+          "mood": ["trust"],
+          "motion": "push",
+          "keywords": ["称重", "出粉率", "秤读数", "对比"]
+        },
+        "tags": ["weigh", "product", "trust"],
+        "overlay_text": "15 斤 → 1 斤",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "同一台秤分别称一堆带泥老红藕和一小堆藕粉，两次读数都要拍清，缓推"
+      }
+    },
+    {
+      "id": "S17",
+      "segment": 4,
+      "weight": 12,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "以前在中间商手里买一罐的钱，在咱们这儿能拿四大罐。",
+      "visual": {
+        "description": "台面上先摆一只罐，手把它挪开，紧接着四只罐依次落进画面排成一排，顶光",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["trust"],
+          "motion": "static",
+          "keywords": ["一只罐", "四只罐", "排列", "数量对比"]
+        },
+        "tags": ["display", "package", "trust"],
+        "overlay_text": "一罐的钱 → 四罐",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "一只罐移开、四只罐依次落位排成一排，固定机位，罐口朝向一致"
+      }
+    },
+    {
+      "id": "S18",
+      "segment": 4,
+      "weight": 11,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "（同上句后半）四大罐",
+      "visual": {
+        "description": "四只罐整齐并排的正面全景，标签全部朝前，手在罐口上方轻拍一下",
+        "shot_size": "medium",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "package",
+          "mood": ["clean"],
+          "motion": "static",
+          "keywords": ["四大罐", "正面", "并排", "标签"]
+        },
+        "tags": ["display", "package", "clean"],
+        "overlay_text": "四大罐",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "library",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["substitute", "self_find"],
+        "missing_hint": "四只罐并排正面对镜，标签清晰，手在罐口上方拍一下"
+      }
+    },
+    {
+      "id": "S19",
+      "segment": 4,
+      "weight": 11,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "body",
+      "narration": "算下来一天还不到一块钱。",
+      "visual": {
+        "description": "冲好的一碗藕粉旁立一枚一元硬币，手把硬币立在碗边，暖光",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["brew"],
+          "subject": "product",
+          "mood": ["appetite"],
+          "motion": "static",
+          "keywords": ["硬币", "一碗藕粉", "一天成本", "暖光"]
+        },
+        "tags": ["brew", "product", "appetite"],
+        "overlay_text": "一天不到一块钱",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "一碗冲好的藕粉旁立一枚一元硬币，特写，暖侧光"
+      }
+    },
+    {
+      "id": "S20",
+      "segment": 5,
+      "weight": 13,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "cta",
+      "narration": "新朋友就抱着退货的态度下一单，不满意直接退，来回运费我出。",
+      "visual": {
+        "description": "人物正面近景，双手端着那碗冲好的藕粉，说到「退」时把碗朝镜头前递一下，柔和自然光",
+        "shot_size": "medium_close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "person",
+          "mood": ["trust"],
+          "motion": "handheld",
+          "keywords": ["人物出镜", "端碗", "递碗", "承诺"]
+        },
+        "tags": ["display", "person", "trust"],
+        "overlay_text": "不满意直接退",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "真人出镜说话，双手端冲好的藕粉，说到「退」时向镜头递碗，正面近景"
+      }
+    },
+    {
+      "id": "S21",
+      "segment": 5,
+      "weight": 13,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "cta",
+      "narration": "（同上句后半）来回运费我出",
+      "visual": {
+        "description": "手把一张快递单拍在桌上，指尖点着「运费」栏，浅景深",
+        "shot_size": "close",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "hand",
+          "mood": ["trust"],
+          "motion": "static",
+          "keywords": ["快递单", "指尖", "运费", "拍桌"]
+        },
+        "tags": ["display", "hand", "trust"],
+        "overlay_text": "运费我出",
+        "need_audio": false
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "手把快递单拍在木桌上，指尖点在运费栏，特写"
+      }
+    },
+    {
+      "id": "S22",
+      "segment": 5,
+      "weight": 17,
+      "start": 0, "end": 0, "duration": 0,
+      "role": "cta",
+      "narration": "点我头像进直播间，我当场冲一碗给你看。",
+      "visual": {
+        "description": "回到开场同一机位同一台面，人手举碗，另一只手食指朝屏幕下方头像位连点两下，暖光",
+        "shot_size": "medium",
+        "match": {
+          "asset_type": "broll",
+          "action": ["display"],
+          "subject": "hand",
+          "mood": ["appetite"],
+          "motion": "static",
+          "keywords": ["举碗", "手指下方", "点头像", "收尾"]
+        },
+        "tags": ["display", "hand", "appetite"],
+        "overlay_text": "点头像进直播间",
+        "need_audio": true
+      },
+      "asset": {
+        "status": "missing",
+        "source": "none",
+        "preferred_source": "shoot",
+        "ref": "",
+        "in": 0, "out": 0,
+        "fill_options": ["self_find"],
+        "missing_hint": "承接开头同一机位同一台面，手举碗、食指点向画面下方头像位连点两下，不要停在静物"
+      }
+    }
+  ]
+}

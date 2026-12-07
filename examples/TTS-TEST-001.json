@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "id": "TTS-TEST-001",
+    "product": "oufen",
+    "account": "春泥家藕粉",
+    "title": "TTS 单段连通性测试",
+    "status": "draft",
+    "version": 1,
+    "config_version": "v1",
+    "created_at": "2026-11-23T18:10:00+08:00"
+  },
+  "script": {
+    "title": "单段测试",
+    "full_text": "真正的纯藕粉，一冲就变成透明的胶质。",
+    "char_count": 18,
+    "structure": ["hook"],
+    "source": { "type": "manual", "refs": [] }
+  },
+  "audio": {
+    "file": "",
+    "voice": "IndexTTS_2",
+    "duration_sec": 0,
+    "segments": [
+      {
+        "text": "真正的纯藕粉，一冲就变成透明的胶质。",
+        "duration": 0, "start": 0, "end": 0, "file": ""
+      }
+    ]
+  },
+  "shots": [
+    {
+      "id": "S01",
+      "segment": 0,
+      "role": "hook",
+      "weight": 1,
+      "start": 0, "end": 0, "duration": 0,
+      "narration": "真正的纯藕粉，一冲就变成透明的胶质。",
+      "visual": "白瓷碗里藕粉被热水冲开，瞬间变成半透明胶质，特写",
+      "asset": { "use": "broll", "query": { "product": "oufen", "shot_size": "close", "action": "冲泡" }, "picked": null }
+    }
+  ]
+}
