@@ -68,9 +68,11 @@ Name: "{app}\工程"
 [Files]
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Excludes: "config\app.json"; \
     Flags: ignoreversion recursesubdirs createallsubdirs
-; 用户在设置页改过端口和 Key，卸载时别删，重装能继承
+; 用户在设置页改过端口和 Key，卸载时别删，重装要「继承」。
+; 这里必须是 onlyifdoesntexist，不能写 ignoreversion —— 后者是无条件覆盖，
+; 表现就是重装一次端口、配音、工作流 ID 全被重置成打包那台机器的值。
 Source: "{#SrcDir}\config\app.json"; DestDir: "{app}\config"; \
-    Flags: ignoreversion uninsneveruninstall
+    Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"

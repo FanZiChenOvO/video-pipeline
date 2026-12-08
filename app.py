@@ -6292,6 +6292,29 @@ def _backfill_cuts() -> None:
         _enqueue_cut(cid)
 
 
+def _after_library_import(ids: list[str]) -> None:
+    """素材库导入后的收尾：补帧图 + 把还没落成 mp4 的片段排进切片队列。
+
+    整库包（带原片那种）里**没有**片段文件，片段是靠本机按时间码切出来的，
+    导完 clips.file 还是空的。不排这一步，素材面板整页都是「未切好」——
+    素材、时长、标签、封面都在，就缺那一个 mp4，看着像导入失败。
+    """
+    ids = [i for i in ids if i]
+    if not ids:
+        return
+    threading.Thread(target=_extract_many, args=(ids,), daemon=True,
+                     name="import-frames").start()
+    need = []
+    for cid in ids:
+        c = store.get_clip(cid) or {}
+        if not (c.get("file") or "").strip():
+            need.append(cid)
+    for cid in need:
+        _enqueue_cut(cid)
+    if need:
+        log_event("autocut", f"导入的 {len(need)} 条片段排进切片队列（本批共 {len(ids)} 条）")
+
+
 @app.post("/api/clips/export")
 def export_clips(body: dict = Body(...)):
     """按时间码切出实体 mp4，放进 素材库/<品类>/片段/。"""
@@ -7315,11 +7338,9 @@ def import_library_bundle(file: UploadFile = File(...)):
         info = _bundle_call(portable.import_library, tmp)
     finally:
         tmp.unlink(missing_ok=True)
-    # 包里只有视频，帧图得在本机重抽（和 ai 库导入同一套）
+    # 包里只有视频：帧图要重抽，片段 mp4 也要按时间码切出来（整库包不带片段）
     ids = info.pop("clip_ids", []) or []
-    if ids:
-        threading.Thread(target=_extract_many, args=(ids,), daemon=True,
-                         name="import-frames").start()
+    _after_library_import(ids)
     log_event("import", f"素材库导入：新增原片 {info.get('sources')} / 片段 {info.get('clips')}"
                         f"，跳过重复原片 {info.get('sources_skipped')}"
                         f"，待补帧图 {len(ids)}")
@@ -7429,9 +7450,7 @@ def commit_import(kind: str, body: dict = Body(default={}) or {}):
                             f"跳过重复 {info.get('skipped')}，缺文件 {info.get('missing')}")
     elif kind == "library":
         ids = info.pop("clip_ids", []) or []
-        if ids:
-            threading.Thread(target=_extract_many, args=(ids,), daemon=True,
-                             name="import-frames").start()
+        _after_library_import(ids)
         log_event("import", f"素材库导入：新增原片 {info.get('sources')} / "
                             f"片段 {info.get('clips')}，"
                             f"跳过重复原片 {info.get('sources_skipped')}，"
