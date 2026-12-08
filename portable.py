@@ -265,22 +265,36 @@ def _cat_folder(cid: str) -> str:
     return _safe(names.get(cid or "", ""), "未分类")
 
 
+def _ensure_axis(axis_name: str) -> str:
+    """按名字对齐维度，没有就建一个空维度。**绝不建占位标签。**
+
+    这里原本写成 `_ensure_tag(name, "_")`，本意只是「把维度建出来」，实际每导入
+    一次，包里每个维度下就多一个名字叫 `_` 的标签 —— 一个维度一个、永远不挂素材，
+    标签页里就是一堆莫名其妙的条目。用户库里那 5 个 `_` 就是这么来的。
+    """
+    name = (axis_name or "").strip()
+    if not name:
+        return ""
+    for a in store.list_axes("mat"):
+        if a["name"] == name:
+            return a["key"]
+    try:
+        return store.add_axis(name)["key"]
+    except ValueError:                     # 并发/重名：再查一次
+        for a in store.list_axes("mat"):
+            if a["name"] == name:
+                return a["key"]
+    return ""
+
+
 def _ensure_tag(axis_name: str, tag_name: str) -> str:
     """(维度名, 标签名) → 标签 id。维度按名字对齐，用户的命名才不会乱。"""
     axis_name, tag_name = (axis_name or "").strip(), (tag_name or "").strip()
     if not tag_name:
         return ""
-    axes = {a["name"]: a["key"] for a in store.list_axes("mat")}
-    ax = axes.get(axis_name)
+    ax = _ensure_axis(axis_name)
     if not ax:
-        if not axis_name:
-            return ""
-        try:
-            ax = store.add_axis(axis_name)["key"]
-        except ValueError:
-            ax = {a["name"]: a["key"] for a in store.list_axes("mat")}.get(axis_name)
-            if not ax:
-                return ""
+        return ""
     try:
         return store.add_tag(ax, tag_name)["id"]
     except ValueError:
@@ -687,7 +701,11 @@ def export_library(with_media: bool = True, category_id: str = "",
     axes = [{"name": a["name"], "sort": a.get("sort") or 0}
             for a in store.list_axes("mat")]
     tags = [{"axis_name": t.get("axis_name") or t["axis"], "name": t["name"],
-             "sort": t.get("sort") or 0} for t in store.list_tags(lib="mat")]
+             "sort": t.get("sort") or 0} for t in store.list_tags(lib="mat")
+            if (t.get("name") or "").strip() not in ("", "_")]
+    # 「我删过哪些默认维度/标签」必须跟着库走。不带的话，对方新装的程序启动时
+    # 已经按默认值全量 seed 过一轮，一导入就把删掉的东西全复活了。
+    tombstones = store.list_tombstones()
 
     # 素材库包只装素材库：ai库 的片子（AI 抽卡产物）不走这个包
     src_rows = []
@@ -781,7 +799,8 @@ def export_library(with_media: bool = True, category_id: str = "",
                       _manifest(KIND_LIBRARY, {"sources": len(sources), "clips": len(clips),
                                                "missing": missing}))
             _put_json(zf, "library.json",
-                      {"axes": axes, "tags": tags, "sources": sources, "clips": clips,
+                      {"axes": axes, "tags": tags, "tombstones": tombstones,
+                       "sources": sources, "clips": clips,
                        "with_media": bool(with_media)})
             for s in sources:
                 if s.get("_src"):
@@ -810,7 +829,8 @@ def export_ai_library(category_id: str = "", sub: str = "",
     axes = [{"name": a["name"], "sort": a.get("sort") or 0}
             for a in store.list_axes("ai")]
     tags = [{"axis_name": t.get("axis_name") or t["axis"], "name": t["name"],
-             "sort": t.get("sort") or 0} for t in store.list_tags(lib="ai")]
+             "sort": t.get("sort") or 0} for t in store.list_tags(lib="ai")
+            if (t.get("name") or "").strip() not in ("", "_")]
     with store._conn() as c:
         sql = ("SELECT c.*, s.name AS source_name, s.rel_path AS rel_path, s.sub AS sub"
                " FROM clips c JOIN sources s ON s.id=c.source_id"
@@ -1007,9 +1027,16 @@ def import_library(zip_path: Path) -> dict:
         _check_manifest(zf, KIND_LIBRARY)
         data = _read_json(zf, "library.json")
 
-        # 维度 / 标签先铺好，片段挂标签时才能按名字对齐
+        # 「源库删过什么」先搬进来再清一次。本机是新装的话，启动那一步已经按默认值
+        # 把维度标签全 seed 了一遍 —— 墓碑后到，光写进表不管用，得立刻照它清。
+        buried = data.get("tombstones") or []
+        if buried:
+            store.import_tombstones(buried)
+        purged = store.purge_buried()
+
+        # 维度先铺好（只建维度，不建占位标签），标签按名字对齐
         for ax in data.get("axes") or []:
-            _ensure_tag(ax.get("name") or "", "_")     # 只为把维度建出来
+            _ensure_axis(ax.get("name") or "")
         for t in data.get("tags") or []:
             _ensure_tag(t.get("axis_name") or "", t.get("name") or "")
 
@@ -1142,6 +1169,7 @@ def import_library(zip_path: Path) -> dict:
     return {"sources": added_src, "sources_skipped": skipped_src,
             "clips": added_clip, "clips_reused": reused_clip,
             "new_categories": _new_cats(have_before),
+            "purged": purged,
             "clip_ids": new_ids}
 
 

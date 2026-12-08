@@ -1328,6 +1328,10 @@ def seed_tags() -> None:
                 continue
             c.execute("INSERT INTO tag_axes(key,name,sort,builtin,lib) VALUES(?,?,?,1,'mat')"
                       " ON CONFLICT(key) DO NOTHING", (key, name, (i + 1) * 10))
+        # 历史遗留：导入时为了「把维度建出来」造过一批 name='_' 的占位标签
+        # （一个维度一个，从不下挂，界面上看着莫名其妙）。没被引用的直接收掉。
+        c.execute("DELETE FROM tags WHERE name='_' AND NOT EXISTS"
+                  " (SELECT 1 FROM clip_tags ct WHERE ct.tag_id=tags.id)")
         n = c.execute("SELECT COUNT(*) n FROM tags WHERE COALESCE(lib,'mat')='mat'"
                       ).fetchone()["n"]
         if n:
@@ -1339,6 +1343,79 @@ def seed_tags() -> None:
                 c.execute("INSERT OR IGNORE INTO tags(id,axis,name,sort,created_at,lib)"
                           " VALUES(?,?,?,?,?,'mat')",
                           (f"tag_{uuid.uuid4().hex[:10]}", axis, name, i * 10, ts))
+
+
+def list_tombstones(kinds=("axis", "tag")) -> list[dict]:
+    """「用户主动删过」的清单，导出时要跟着库一起走。
+
+    不带的话：A 机删掉「氛围」→ 导出 → B 机是新装空库，启动那一步已经把默认维度
+    全量 seed 回来了，包里又没有「氛围被删」这条信息 → 一导入就复活。
+    """
+    want = {k for k in kinds}
+    with _conn() as c:
+        rows = c.execute("SELECT kind, key, deleted_at FROM seed_tombstones").fetchall()
+    return [dict(r) for r in rows if r["kind"] in want]
+
+
+def import_tombstones(items: list[dict]) -> int:
+    """把包里的墓碑搬进来。只收 axis / tag —— category 是角色库那边的口径，别串。"""
+    n = 0
+    ts = now()
+    with _conn() as c:
+        for it in items or []:
+            kind = (it.get("kind") or "").strip()
+            key = (it.get("key") or "").strip()
+            if kind not in ("axis", "tag") or not key:
+                continue
+            c.execute("INSERT OR REPLACE INTO seed_tombstones(kind,key,deleted_at)"
+                      " VALUES(?,?,?)", (kind, key, it.get("deleted_at") or ts))
+            n += 1
+    return n
+
+
+def purge_buried() -> dict:
+    """照着墓碑表把「该删的」清干净。
+
+    为什么不能只靠 seed_tags：那边的墓碑检查只在**空库首次补默认值**时走，
+    而且标签那段有 `if n: return` 的短路。导入别人的库时本机早就 seed 过一轮，
+    墓碑是后到的 —— 只写进表不清一次，界面上的多余维度和标签会一直挂着。
+
+    · axis 墓碑：整个维度连标签、标注一起删（等同用户当初那一删）；
+    · tag 墓碑：只删**没被任何素材用到**的那个标签。用户删了又手动建回来、
+      并且已经用上了的，说明他现在需要，保留并把墓碑撤掉。
+    """
+    n_tag = n_ax = 0
+    with _conn() as c:
+        for r in c.execute("SELECT kind, key FROM seed_tombstones").fetchall():
+            kind, key = r["kind"], (r["key"] or "")
+            if kind == "axis":
+                if not c.execute("SELECT 1 FROM tag_axes WHERE key=?", (key,)).fetchone():
+                    continue
+                c.execute("DELETE FROM clip_tags WHERE tag_id IN"
+                          " (SELECT id FROM tags WHERE axis=?)", (key,))
+                c.execute("DELETE FROM subject_profiles WHERE tag_id IN"
+                          " (SELECT id FROM tags WHERE axis=?)", (key,))
+                c.execute("DELETE FROM tags WHERE axis=?", (key,))
+                c.execute("DELETE FROM tag_axes WHERE key=?", (key,))
+                n_ax += 1
+            elif kind == "tag":
+                ax, sep, name = key.partition("/")
+                if not sep or not name:
+                    continue
+                used = c.execute(
+                    "SELECT COUNT(*) n FROM clip_tags ct JOIN tags t ON t.id=ct.tag_id"
+                    " WHERE t.axis=? AND t.name=?", (ax, name)).fetchone()["n"]
+                if used:
+                    c.execute("DELETE FROM seed_tombstones WHERE kind='tag' AND key=?", (key,))
+                    continue
+                if c.execute("DELETE FROM tags WHERE axis=? AND name=?", (ax, name)).rowcount:
+                    n_tag += 1
+        # 顺手再扫一遍 `_` 占位标签（无引用的才删）
+        c.execute("DELETE FROM tags WHERE name='_' AND NOT EXISTS"
+                  " (SELECT 1 FROM clip_tags ct WHERE ct.tag_id=tags.id)")
+    if n_ax:
+        _ax_clear()
+    return {"tags": n_tag, "axes": n_ax}
 
 
 # ---------------------------------------------------------------- 维度（大类型）
@@ -1524,6 +1601,9 @@ def add_tag(axis: str, name: str, lib: str = "mat") -> dict:
                         " AND COALESCE(lib,'mat')=?", (axis, lib)).fetchone()
         c.execute("INSERT INTO tags(id,axis,name,sort,created_at,lib)"
                   " VALUES(?,?,?,?,?,?)", (tid, axis, name, int(cur["m"]) + 10, now(), lib))
+        # 删了又手动建回来 → 墓碑作废，否则导入收尾或下次 seed 会把它当"该删的"再清掉
+        c.execute("DELETE FROM seed_tombstones WHERE kind='tag' AND key=?",
+                  (f"{axis}/{name}",))
     return {"id": tid, "axis": axis, "name": name, "lib": lib}
 
 
