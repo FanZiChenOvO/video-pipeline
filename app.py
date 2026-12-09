@@ -6898,6 +6898,74 @@ def export_audio(sid: str):
             "count": len(files), "total": round(total, 2)}
 
 
+@app.get("/api/projects/{sid}/audio/{no}/download")
+def download_seg_audio(sid: str, no: int, fmt: str = "", probe: int = 0):
+    """单独下载某一段配音（附件形式，浏览器必落盘）。
+
+    为什么不直接在 /media/... 上挂 `<a download>`：静态挂载的响应没有
+    Content-Disposition，flac/wav 这种浏览器不认的格式点了要么当媒体流播掉、
+    要么交给系统默认播放器打开，看着像"没下载"。这里显式发 attachment，
+    并把文件名起成「03_这一段的前几个字.flac」，下下来直接能对上第几段。
+
+    fmt=m4a 时优先给「导出音频」里已经转好的那份（剪映认 m4a），没有就回原始 flac。
+    """
+    sb = store.get_storyboard(sid)
+    if not sb:
+        raise HTTPException(404, "工程不存在")
+    doc = sb["doc"]
+    segs = (doc.get("audio") or {}).get("segments") or []
+    idx = int(no) - 1
+    if not (0 <= idx < len(segs)):
+        raise HTTPException(404, f"这个工程没有第 {no} 段")
+    seg = segs[idx]
+    stem = _safe_name((seg.get("text") or "").strip()[:12], "片段")
+
+    src: Path | None = None
+    ext = ""
+    if fmt == "m4a":
+        out = _project_dir_of(sid, doc) / TOTAL_SUBDIR / "导出音频"
+        if out.is_dir():
+            hit = sorted(out.glob(f"{no:02d}_*.m4a"))
+            if hit:
+                src, ext = hit[0], ".m4a"
+    if src is None:
+        rel = str(seg.get("file") or "")
+        if not rel:
+            raise HTTPException(404, "这一段还没配音")
+        p = ROOT / rel
+        if not p.is_file():
+            raise HTTPException(404, "音频文件不在了，重配一次这段")
+        src, ext = p, (p.suffix or ".flac")
+
+    name = f"{no:02d}_{stem}{ext}"
+    if not probe:                      # 前端的 1 字节探测不当成一次下载记日志
+        log_event("download", f"{sid} 下载第 {no} 段音频 → {name}")
+    return FileResponse(src, filename=name, media_type="application/octet-stream")
+
+
+@app.get("/api/projects/{sid}/full-audio/download")
+def download_full_audio(sid: str, probe: int = 0):
+    """整篇配音（按段切之前的那条），同样发成附件。
+
+    按段下载走 /audio/<no>/download；这条是「不想逐段拿，整条给剪辑」时用的。
+    """
+    sb = store.get_storyboard(sid)
+    if not sb:
+        raise HTTPException(404, "工程不存在")
+    doc = sb["doc"]
+    rel = str((doc.get("audio") or {}).get("src_audio") or "")
+    if not rel:
+        raise HTTPException(404, "这个工程还没有整篇配音")
+    src = ROOT / rel
+    if not src.is_file():
+        raise HTTPException(404, "整篇音频文件不在了，重配一次")
+    title = _safe_name((doc.get("meta") or {}).get("title") or sid, "工程")[:24]
+    name = f"{title}_整篇配音{src.suffix or '.flac'}"
+    if not probe:
+        log_event("download", f"{sid} 下载整篇音频 → {name}")
+    return FileResponse(src, filename=name, media_type="application/octet-stream")
+
+
 @app.post("/api/projects/{sid}/export-ai")
 def export_ai(sid: str):
     """把「已应用」的 AI 视频按来源分两个文件夹导出，清单进 工程数据/。

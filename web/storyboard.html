@@ -3085,7 +3085,62 @@ function renderSegAi(doc, s, i) {
   </div></td></tr>`;
 }
 
-// ---------------- 试听播放器 ----------------
+// ---------------- 音频下载 / 试听 ----------------
+// 下载统一走 attachment 接口（后端发 Content-Disposition: attachment）。
+//
+// 为什么不直接给 `<a href="/media/...">` 加 download：静态挂载的响应没有
+// Content-Disposition，flac/wav 这种浏览器不认的格式点了只会当媒体流播掉、
+// 或者丢给系统默认播放器打开 —— 看着就是"点了没下载"。
+//
+// 这里也不把整个文件 fetch 成 blob 再存：那要等全量读进内存，WebView2 里
+// blob URL 回收时机不对还会卡在 .tmp 不落盘。改成「先用 Range 探 1 字节」，
+// 接口正常就直接点一个原生下载链接，404 时照样能弹原因。
+async function saveFromApi(url, fallback, btn) {
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    // 只取第 1 个字节：正常返回 206，接口有问题直接 4xx/5xx
+    const probe = await fetch(url + (url.includes('?') ? '&' : '?') + 'probe=1',
+                              { headers: { Range: 'bytes=0-0' } });
+    if (!probe.ok) {
+      const d = await probe.json().catch(() => ({}));
+      throw new Error(d.detail || `下载失败（${probe.status}）`);
+    }
+    let name = fallback;
+    const m = (probe.headers.get('Content-Disposition') || '').match(/filename\*=utf-8''([^;]+)/i);
+    if (m) { try { name = decodeURIComponent(m[1]); } catch { /* 用兜底名 */ } }
+    // 原生下载：链接本身带 attachment，点了浏览器/WebView2 直接写下载文件夹
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toastMsg(`开始下载 ${name}`);
+  } catch (e) {
+    toastMsg(e.message, true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = old || '下载'; }
+  }
+}
+
+/** 单独下载某一段配音。fmt=m4a 时拿「导出音频」里转好的那份。 */
+function downloadSegAudio(i, btn, fmt) {
+  const seg = (state.sb?.doc?.audio?.segments || [])[i];
+  if (!seg) return undefined;
+  const ext = fmt === 'm4a' ? '.m4a' : ((seg.file || '').match(/\.[a-z0-9]+$/i) || ['.flac'])[0];
+  const url = `/api/projects/${encodeURIComponent(state.sid)}/audio/${i + 1}/download`
+    + (fmt ? `?fmt=${encodeURIComponent(fmt)}` : '');
+  return saveFromApi(url, `seg${String(i + 1).padStart(2, '0')}${ext}`, btn);
+}
+
+/** 整篇配音（还没按段切开的那条），交给剪辑或直接当配音轨用。 */
+function downloadFullAudio(btn) {
+  return saveFromApi(`/api/projects/${encodeURIComponent(state.sid)}/full-audio/download`,
+                     '整篇配音.flac', btn);
+}
+
 // 以前每行「试听」是在表格里插一行 <audio autoplay>。AI 出画面时轮询每 2.5 秒
 // 调一次 renderMain()，整块 #mainCol 连同 audio 节点一起重建 —— 播放立刻中断，
 // 展开的那行也没了。现在换成挂在页面底部的常驻播放器，重绘碰不到它。
@@ -3099,8 +3154,11 @@ function playSegAudio(seg, i) {
   $('#ldTitle').textContent = `试听 seg${String(i + 1).padStart(2, '0')}${dur ? ' · ' + fmt(dur) : ''}`;
   $('#ldPath').textContent = seg.file;
   const dl = $('#ldDl');
-  dl.href = url;
+  // 这里不能直接用 /media 的播放地址：那是媒体流，点了浏览器只会接着播，
+  // 不会另存。改成 attachment 接口，并在点击时走 fetch，404 也能弹提示。
+  dl.href = `/api/projects/${encodeURIComponent(state.sid)}/audio/${i + 1}/download`;
   dl.setAttribute('download', '');
+  dl.onclick = (ev) => { ev.preventDefault(); downloadSegAudio(i, dl); };
   if (au.dataset.src !== url) {
     au.dataset.src = url;
     au.src = url;
@@ -3214,6 +3272,8 @@ function renderMain() {
       <td>${badge}${full && fullFirst[t.id] !== i ? '' : progressBar(t)}${who ? `<div class="sub">${esc(who.replace(/^ · /, ''))}</div>` : ''}</td>
       <td class="act">
         ${s.file ? `<button class="btn small" data-listen="${i}">试听</button>` : ''}
+        ${s.file ? `<button class="btn small" data-dlseg="${i}"
+            title="把这一段的配音存到下载文件夹（原文件，不转码）">下载</button>` : ''}
         <button class="btn small" data-setparam="${i}" title="只对这一段生效的参数">参数${custom ? ' •' : ''}</button>
         ${canCut ? `<button class="btn small" data-cutseg="${i}" title="只调这一段前后的切点">切点</button>` : ''}
         <button class="btn small" data-revoice="${i}" title="用当前设置只重跑这一段">重配</button>
@@ -3260,6 +3320,8 @@ function renderMain() {
           <button class="btn small" id="openFolderBtn">打开工程文件夹</button>
           <button class="btn small" id="openAudioBtn" ${doneN ? '' : 'disabled'}
             title="打开 导出音频 文件夹">音频文件夹</button>
+          ${doc.audio?.src_audio ? `<button class="btn small" id="dlFullAudioBtn"
+            title="把整篇配音存到下载文件夹（还没按段切开的那一条）">下载整篇</button>` : ''}
           <button class="btn small" id="exportAudioBtn" ${doneN ? '' : 'disabled'}>导出音频</button>
           <button class="btn small" id="exportAiBtn" ${aiAppliedN ? '' : 'disabled'}>导出 AI 视频</button>
           <button class="btn small primary" id="exportAllBtn" ${(aiAppliedN || doneN) ? '' : 'disabled'}
@@ -4225,6 +4287,10 @@ function bindMain() {
       return;
     }
 
+    // 单独下载这一段的配音
+    const dlSeg = e.target.closest('[data-dlseg]');
+    if (dlSeg) { downloadSegAudio(Number(dlSeg.dataset.dlseg), dlSeg); return; }
+
     // 只调这一段的前后切点
     const cs = e.target.closest('[data-cutseg]');
     if (cs) { openCutPanel(Number(cs.dataset.cutseg)); return; }
@@ -4537,10 +4603,22 @@ function bindMain() {
         const where = (kind === 'ai' && r.dirs)
           ? `AI生成口播视频 ${r.seg_count || 0} 条 · 自定义AI视频 ${r.custom_count || 0} 条`
           : r.dir;
+        // 导完直接给每条一个下载链接：不想开文件夹、或者这台机器只是远程打开网页时，
+        // 点名字就能单独把那段音频存下来（后端发的是 attachment，不是媒体流）
+        const files = (kind === 'audio' && Array.isArray(r.files)) ? r.files : [];
+        const links = files.length
+          ? `<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 12px;">`
+            + files.map(f => `<a class="mono" download
+                 style="font-size:11.5px;color:var(--accent,#185FA5);text-decoration:none;"
+                 href="/api/projects/${encodeURIComponent(state.sid)}/audio/${f.no}/download?fmt=m4a"
+                 title="下载 ${esc(f.name)}（m4a）">${esc(f.name)}</a>`).join('')
+            + `</div>`
+          : '';
         box.innerHTML = `<span style="color:#0B6B3A;font-weight:500;">已导出 ${r.count} 个文件`
           + `${r.total ? `，共 ${r.total} 秒` : ''}</span>`
           + `<div class="mono" style="font-size:11px;color:var(--faint);margin-top:3px;word-break:break-all;"
                title="${esc(Object.values(r.dirs || { seg: r.dir, custom: '' }).filter(Boolean).join('  |  '))}">${esc(where)}</div>`
+          + links
           + (miss ? `<div class="faint" style="font-size:11px;margin-top:3px;">没导出：${esc(miss)}</div>` : '');
       }
       toastMsg(`已导出 ${r.count} 个文件`);
@@ -4595,6 +4673,8 @@ function bindMain() {
   };
   if ($('#openFolderBtn')) $('#openFolderBtn').onclick = () => openProj('');
   if ($('#openAudioBtn')) $('#openAudioBtn').onclick = () => openProj('总导出/导出音频');
+  // 整篇配音直接下载（不依赖「打开文件夹 + 系统播放器」那条路）
+  if ($('#dlFullAudioBtn')) $('#dlFullAudioBtn').onclick = (e) => downloadFullAudio(e.currentTarget);
 
   const chip = $('#aiChip');
   if (chip) chip.onclick = () => {
