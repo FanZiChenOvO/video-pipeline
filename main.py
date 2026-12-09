@@ -10,6 +10,13 @@
    模式 → 默认浏览器。哪一层能用就用哪层，不让对方因为缺个运行时打不开。
 
 窗口关闭即退出，uvicorn 是 daemon 线程，随之回收。
+
+两种启动方式：
+
+  · 双击 exe（默认）—— 弹桌面窗口，窗口关了程序就退。
+  · 双击「网页版.bat」或 exe --browser —— **不开桌面窗口**，交给系统默认
+    浏览器，有地址栏、能装插件、能多标签，窗口关了服务继续跑。
+    要停服务用「停止服务.bat」（POST /api/shutdown），别去任务管理器猜。
 """
 from __future__ import annotations
 
@@ -116,12 +123,23 @@ def _peek_version(port: int) -> dict:
 def _serve(port: int) -> None:
     try:
         import uvicorn
-        from app import app
-        uvicorn.Server(uvicorn.Config(
+        from app import app, shutdown_event
+
+        server = uvicorn.Server(uvicorn.Config(
             app, host="127.0.0.1", port=port,
             log_level="info", access_log=False,
             timeout_graceful_shutdown=2,
-        )).run()
+        ))
+
+        def _watch():
+            # /api/shutdown 置位后优雅退出：浏览器模式下没有窗口可关，
+            # 这是唯一能正常收尾的路径。
+            shutdown_event().wait()
+            _log("收到 /api/shutdown，停止服务")
+            server.should_exit = True
+
+        threading.Thread(target=_watch, daemon=True, name="shutdown-watch").start()
+        server.run()
     except Exception:
         _log("uvicorn 异常：\n" + traceback.format_exc())
 
@@ -189,6 +207,30 @@ def _open_window(url: str) -> None:
     threading.Event().wait()
 
 
+# ------------------------------------------------------------------ 网页版
+def _browser_mode() -> bool:
+    """要不要走「网页版」：--browser 参数，或 网页版.bat 设的 OUFEN_BROWSER=1。"""
+    return "--browser" in sys.argv[1:] or os.environ.get("OUFEN_BROWSER") == "1"
+
+
+def _open_browser(url: str) -> None:
+    """用系统默认浏览器打开，然后常驻等 /api/shutdown。
+
+    为什么不直接用 pywebview：WebView2 里下载容易被拦成 .tmp、装不了插件、
+    没有多标签，遇到「点下载没反应」这种问题也难排查。普通浏览器更像在用一个
+    网页系统，用户按 Ctrl+D 收藏、开多个标签对照都行。
+    """
+    try:
+        webbrowser.open(url)
+        _log(f"浏览器模式：已交给默认浏览器 {url}")
+    except Exception:
+        _log("打开默认浏览器失败：\n" + traceback.format_exc())
+        _alert(f"没能自动打开浏览器。\n\n手动在浏览器里打开：\n{url}\n\n"
+               f"（服务已经在跑，这个窗口可以留着）", icon=0x30)
+    _log("服务常驻中；停止请双击「停止服务.bat」，或关掉这个进程")
+    threading.Event().wait()
+
+
 # ------------------------------------------------------------------ 入口
 def main() -> int:
     _redirect_io()
@@ -203,6 +245,7 @@ def main() -> int:
         _log("读配置失败，用默认端口：\n" + traceback.format_exc())
 
     url = f"http://127.0.0.1:{port}/"
+    want_browser = _browser_mode()
 
     if _listening(port):
         # 端口上有人，不等于「就是自己」。源码调试版、装在别处的旧版本都会占
@@ -211,17 +254,26 @@ def main() -> int:
         info = _peek_version(port)
         other = Path(str(info.get("app_dir") or "")).resolve() if info.get("app_dir") else None
         if other and other != ROOT.resolve():
-            _alert(
+            msg = (
                 f"端口 {port} 上已经跑着另一份「{APP_NAME}」：\n\n"
                 f"    版本：{info.get('full') or '未知'}\n"
                 f"    目录：{other}\n\n"
                 f"现在打开（或即将打开）的窗口是那一份，不是：\n{ROOT}\n\n"
                 f"想用这一份：先关掉那边（窗口关掉，或任务管理器结束它），\n"
-                f"再双击这里的图标。",
-                icon=0x30,                     # 感叹号，不是错误叉
+                f"再双击这里的图标。"
             )
+            if want_browser:
+                # 浏览器模式下别弹模态框：用户只是想开个页面，
+                # 把情况写进日志就够了，浏览器照样指过去
+                _log(msg)
+            else:
+                _alert(msg, icon=0x30)                  # 感叹号，不是错误叉
         else:
             _log(f"{port} 已有一份在跑（同一个目录），复用，不再起服务")
+        if want_browser:
+            webbrowser.open(url)
+            _log(f"浏览器模式：复用已在跑的服务，打开 {url}")
+            return 0
         _open_window(url)
         return 0
 
@@ -237,6 +289,12 @@ def main() -> int:
         return 3
 
     _log(f"服务就绪 {url}")
+
+    if want_browser:
+        _open_browser(url)                 # 内部常驻，等 /api/shutdown
+        _log("浏览器模式退出")
+        return 0
+
     _open_window(url)
     _log("窗口关闭，退出")
     return 0

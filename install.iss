@@ -76,6 +76,11 @@ Source: "{#SrcDir}\config\app.json"; DestDir: "{app}\config"; \
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
+; 网页版：走 bat，双击后用系统默认浏览器打开，不弹桌面窗口
+Name: "{group}\{#AppName}（网页版）"; Filename: "{app}\网页版.bat"; \
+    WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"
+Name: "{group}\停止服务（网页版用）"; Filename: "{app}\停止服务.bat"; \
+    WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"
 Name: "{group}\首次使用说明"; Filename: "{app}\首次使用.txt"
 Name: "{group}\卸载 {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon

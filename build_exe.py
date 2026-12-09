@@ -436,9 +436,13 @@ def make_empty_dirs() -> None:
 GUIDE = """藕粉视频流水线 —— 首次使用
 
 一、打开
-    双击桌面上的「藕粉视频流水线」。
+    双击桌面上的「藕粉视频流水线」—— 弹一个独立窗口，关窗即退出。
     不用装 Python，也不用装 ffmpeg，都自带在程序目录里了。
     第一次打开要等 3~5 秒初始化数据库，窗口出来就是能用的。
+
+    想在浏览器里用（有地址栏、能开多标签、能装插件、下载更不容易被拦）：
+    双击程序目录下的「网页版.bat」，会用系统默认浏览器打开同一个界面。
+    浏览器关了服务还在跑，要停就双击「停止服务.bat」。
 
 二、先填设置（不填，AI 相关功能全是灰的）
     打开「设置」页，填三样：
@@ -474,6 +478,32 @@ def write_guide() -> None:
     log("写 首次使用.txt")
 
 
+# 网页版入口：不弹桌面窗口，直接交给系统默认浏览器。
+# 用批处理是因为它不挑环境，双击就行，也不用给用户解释 exe 加参数。
+BROWSER_BAT = """@echo off
+rem 浏览器模式：不开桌面窗口，用默认浏览器打开。
+rem 浏览器可以随便关，服务继续跑；要停服务双击「停止服务.bat」。
+cd /d "%~dp0"
+start "" "%~dp0{name}.exe" --browser
+"""
+
+STOP_BAT = """@echo off
+rem 优雅停掉本机的服务（走 /api/shutdown，不硬杀进程）。
+cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='SilentlyContinue'; $p=(Get-Content '.\\config\\app.json' -Raw | ConvertFrom-Json).port; if(-not $p){$p=8787}; try { Invoke-WebRequest -Method Post -Uri ('http://127.0.0.1:'+$p+'/api/shutdown') -TimeoutSec 4 -UseBasicParsing | Out-Null; Write-Host ('服务已停止（端口 '+$p+'）') } catch { Write-Host ('端口 '+$p+' 上没有在跑的服务') }"
+timeout /t 4 >nul
+"""
+
+
+def write_launchers() -> None:
+    """写两个 bat。必须是 GBK + CRLF：cmd 默认代码页 936，
+    UTF-8 的中文会变成乱码，LF 换行在某些行会让 bat 解析出错。"""
+    for name, tmpl in (("网页版.bat", BROWSER_BAT), ("停止服务.bat", STOP_BAT)):
+        p = OUT / name
+        p.write_text(tmpl.replace("{name}", NAME), encoding="gbk", newline="\r\n")
+    log("写 网页版.bat / 停止服务.bat")
+
+
 def report() -> None:
     exe = OUT / f"{NAME}.exe"
     if not exe.exists():
@@ -507,6 +537,7 @@ def main() -> None:
     make_config()
     make_empty_dirs()
     write_guide()
+    write_launchers()
     write_version_txt()
     sanitize_runtime()      # 必须早于安装包编译：让安装包只装软件，不装试跑数据
     report()

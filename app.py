@@ -26,7 +26,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import uvicorn
-from fastapi import Body, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -238,6 +238,27 @@ app.mount("/library-files", StaticFiles(directory=MATERIAL_DIR), name="library-f
 # ai库 单独挂：两个库的根不同，URL 也不能混（否则 /library-files 下根本找不到文件）
 AI_LIB_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/ai-files", StaticFiles(directory=AI_LIB_DIR), name="ai-files")
+
+
+# ---------------------------------------------------------------- 退出
+# 浏览器模式（--browser / 网页版.bat）没有桌面窗口，关了浏览器服务还在跑。
+# 给「停止服务.bat」留一个能正常收尾的出口：置位后 main.py 的看门线程
+# 把 uvicorn 的 should_exit 打开，走优雅退出，不硬杀进程。
+_shutdown_event = threading.Event()
+
+
+def shutdown_event() -> threading.Event:
+    return _shutdown_event
+
+
+@app.post("/api/shutdown")
+def api_shutdown(request: Request):
+    host = (request.client.host if request.client else "") or ""
+    if host not in ("127.0.0.1", "::1"):
+        raise HTTPException(403, "只允许本机调用")
+    _shutdown_event.set()
+    return {"ok": True, "msg": "服务正在退出"}
+
 
 
 # ---------------------------------------------------------------- 页面
