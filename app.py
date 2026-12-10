@@ -828,6 +828,7 @@ def workflow_detail(wid: str):
     except chenyu.ChenyuError as e:
         raise HTTPException(502, str(e))
     fields = manifest.build_form_fields(d.get("editable_parameter_manifest"))
+    aishot._pair_enables(fields)      # 标出跟着素材槽走的 enabled 开关
     return {"detail": d, "fields": fields, "roles": manifest.detect_roles(fields),
             "favorited": wid in store.favorite_ids()}
 
@@ -841,6 +842,7 @@ def run_workflow(wid: str, body: dict = Body(...)):
         raise HTTPException(502, str(e))
 
     fields = manifest.build_form_fields(d.get("editable_parameter_manifest"))
+    aishot._pair_enables(fields)
     by_name = {f["name"]: f for f in fields}
     values = body.get("values") or {}
 
@@ -857,6 +859,11 @@ def run_workflow(wid: str, body: dict = Body(...)):
             continue
         clean_values[name] = raw
 
+    # 多参考图工作流：每个可选槽是 node_x_image + node_x_enabled 一对，开关默认 false，
+    # 只传图不开开关等于素材被丢在门外。按「这一路到底传没传」自动写，
+    # 和分镜弹窗同一条规则，界面上就不必摆一排同名开关给人挑。
+    turned = _auto_enable_slots(fields, uploads, clean_values)
+
     try:
         # 文件参数由 worker 上传后换成 asset:// 再塞，不能参与 build_inputs 的必填校验
         inputs = manifest.build_inputs([f for f in fields if f["kind"] != "file"], clean_values)
@@ -871,7 +878,8 @@ def run_workflow(wid: str, body: dict = Body(...)):
         "accept_external_cost_risk": bool(d.get("may_incur_external_model_cost")),
     }
     tid = store.create_task("workflow_run", label=d.get("title") or wid, payload=payload)
-    return {"task_id": tid, "inputs": inputs, "uploads": list(uploads)}
+    return {"task_id": tid, "inputs": inputs, "uploads": list(uploads),
+            "enabled_slots": turned}
 
 
 @app.post("/api/stage")

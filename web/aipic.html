@@ -341,17 +341,31 @@ async function openWorkflow(wid) {
 
 // 把平台那套 node_xx_yyy 字段折成三块：参考图图位、提示词、其余参数。
 // 图像页只处理图片，遇到要视频/音频输入的工作流直接拦掉，别让人白扣费。
+//
+// role=enabled 的开关是「这一路素材要不要启用」，跟素材槽一一对应，后端提交时
+// 按「这个槽传没传文件」自动写 true/false（和分镜弹窗同一条规则）。
+// 所以它不进参数区——一排同名的 enabled 复选框，没人知道哪个管哪张图。
 function classify() {
   const files = state.fields.filter(f => f.kind === 'file');
-  state.imgFields = files.filter(f => (f.media_type || '') === 'image');
-  state.badFiles = files.filter(f => (f.media_type || '') !== 'image');
+  state.imgFields = files.filter(f => (f.media_type || '') === 'image' && f.role !== 'enable');
+  state.badFiles = files.filter(f => (f.media_type || '') !== 'image' && f.role !== 'enable');
 
   const strings = state.fields.filter(f => f.kind === 'string' && f.control !== 'select');
-  state.textField = strings.find(f => /提示|描述|文本|指令|prompt|text/i.test(f.label + ' ' + f.name))
+  state.textField = strings.find(f => f.role === 'prompt')
+    || strings.find(f => /提示|描述|文本|指令|prompt|text/i.test(f.label + ' ' + f.name))
     || strings[0] || null;
 
   const skip = new Set([...state.imgFields, state.textField, ...state.badFiles].filter(Boolean).map(f => f.name));
-  state.otherFields = state.fields.filter(f => !skip.has(f.name));
+  state.otherFields = state.fields.filter(f => !skip.has(f.name) && f.role !== 'enable');
+}
+
+// 图位上的字：作者写清楚了就用他的（人像照片 / 服装图片），
+// 全是 image / 图像 这种没信息量的就按顺序编「主图 / 参考图 2」。
+function slotName(f, i) {
+  const lab = String(f.label || '').trim();
+  const useful = lab && /[\u4e00-\u9fa5]/.test(lab) && !/^图像$/u.test(lab);
+  if (useful) return lab;
+  return i === 0 ? '主图' : `参考图 ${i + 1}`;
 }
 
 function renderAll() {
@@ -389,16 +403,17 @@ function renderSlots() {
 
   $('#slots').innerHTML = state.imgFields.map((f, i) => {
     const s = state.slots[f.name];
-    const cap = `${i + 1} · ${f.label}`;
+    const name = slotName(f, i);
+    const cap = `${i + 1} · ${name}`;
     if (s && s.busy) {
       return `<div class="slot filled" data-name="${esc(f.name)}">
         <span class="busy">上传中…</span></div>`;
     }
     return `<div class="slot ${s ? 'filled' : ''}" data-name="${esc(f.name)}">
       ${s ? `<img src="${esc(s.url)}" alt="">`
-          : `<div class="ph"><b>＋</b>选图<span>${esc(f.label)}</span></div>`}
+          : `<div class="ph"><b>＋</b>选图<span>${esc(name)}</span></div>`}
       ${f.required ? '<span class="tagreq">必填</span>' : ''}
-      <span class="cap" title="${esc(f.label)}">${esc(cap)}</span>
+      <span class="cap" title="${esc(name)}">${esc(cap)}</span>
       ${s ? `<button class="del" data-del="${esc(f.name)}" title="移除">×</button>` : ''}
     </div>`;
   }).join('');
