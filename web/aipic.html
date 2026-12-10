@@ -6,90 +6,119 @@
 <title>AI 图像处理 · 素材与配音流水线</title>
 <link rel="stylesheet" href="/static/common.css">
 <style>
-  .scenebar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-  .scene {
-    padding: 7px 14px; border-radius: 18px; cursor: pointer; font-size: 13px;
-    border: 1px solid var(--line); background: var(--panel); color: var(--muted);
-    transition: all .12s;
+  .wrap.narrow { max-width: 980px; margin: 0 auto; padding: 20px 18px 70px; }
+
+  .fpanel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 22px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.03);
   }
-  .scene:hover { border-color: var(--line2); color: var(--text); }
-  .scene.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
-  .scene .d { font-size: 11px; opacity: .7; margin-left: 4px; }
+  .fhead { display: flex; align-items: baseline; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .fhead h2 { font-size: 16px; font-weight: 500; }
+  .fhead .price { margin-left: auto; font-size: 12px; color: var(--warn); font-weight: 500; }
 
-  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-  .toolbar .search { width: 280px; }
+  .sect { padding: 14px 0 0; }
+  .sect-h { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+  .sect-h .hint-inline { font-weight: 400; font-size: 11.5px; color: var(--faint); }
+  .hint { font-size: 11.5px; color: var(--faint); line-height: 1.65; margin-top: 6px; }
 
-  .layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
-  .layout.with-panel { grid-template-columns: minmax(0, 1fr) 470px; }
-  .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-
-  .more { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 8px; }
-
-  .card {
-    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px; cursor: pointer; transition: border-color .12s, box-shadow .12s;
-    display: flex; flex-direction: column; gap: 8px;
+  .wfrow { display: flex; gap: 8px; align-items: center; }
+  .wfrow .select { flex: 1; min-width: 0; }
+  .wfrow .search { width: 190px; }
+  .star {
+    width: 40px; flex: none; text-align: center; font-size: 16px; line-height: 1.2; padding: 6px 0;
   }
-  .card:hover { border-color: var(--line2); box-shadow: 0 2px 8px rgba(0,0,0,.04); }
-  .card.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24,95,165,.09); }
-  .card h3 { line-height: 1.45; }
-  .card .desc {
-    color: var(--muted); font-size: 12px; line-height: 1.55;
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  .star.on { color: #B8860B; border-color: #E6D5A8; background: #FFFBEF; }
+
+  /* 参考图图位：跟分镜弹窗一个样子，一眼看出第几张、填没填 */
+  .slots { display: flex; flex-wrap: wrap; gap: 10px; }
+  .slot {
+    position: relative; width: 106px; height: 126px; border-radius: 9px;
+    border: 1px dashed var(--line2); background: #fbfbf9;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; overflow: hidden; transition: border-color .12s, background .12s;
   }
-  .card .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: auto; }
-  .card .price { margin-left: auto; font-size: 12px; color: var(--warn); font-weight: 500; }
-
-  .detail {
-    position: sticky; top: 76px; max-height: calc(100vh - 96px);
-    overflow-y: auto; padding: 16px;
+  .slot:hover { border-color: var(--accent); background: #fdfdff; }
+  .slot.drag { border-color: var(--accent); background: var(--accent-bg); }
+  .slot.filled { border-style: solid; border-color: var(--line2); }
+  .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .slot .ph { text-align: center; color: var(--faint); font-size: 11.5px; line-height: 1.45; padding: 0 6px; }
+  .slot .ph b { display: block; font-size: 18px; font-weight: 400; color: var(--muted); line-height: 1.1; }
+  .slot .ph span { display: block; margin-top: 3px; font-size: 10.5px; word-break: break-all; }
+  .slot .cap {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 5px;
+    font-size: 10px; text-align: center; color: #fff;
+    background: rgba(0,0,0,.52); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .detail .head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-  .detail .close { background: none; border: none; font-size: 20px; color: var(--faint); cursor: pointer; line-height: 1; padding: 0 4px; }
-  .detail .close:hover { color: var(--text); }
-  .detail .info { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 8px 0 12px; }
-
-  .section-title {
-    display: flex; align-items: center; gap: 8px;
-    margin: 16px 0 10px; padding-top: 14px;
-    border-top: 1px solid var(--line);
-    font-size: 13px; font-weight: 500;
+  .slot .tagreq {
+    position: absolute; top: 4px; left: 4px; z-index: 2;
+    font-size: 10px; padding: 0 4px; border-radius: 4px;
+    background: var(--danger-bg); color: var(--danger);
   }
-  .section-title .faint { font-weight: 400; font-size: 12px; }
+  .slot .del {
+    position: absolute; top: 4px; right: 4px; z-index: 3; width: 18px; height: 18px;
+    border: none; border-radius: 9px; background: rgba(0,0,0,.55); color: #fff;
+    font-size: 12px; line-height: 1; cursor: pointer; display: none; padding: 0;
+  }
+  .slot.filled:hover .del { display: block; }
+  .slot .busy { font-size: 11px; color: var(--accent); }
 
-  .field { margin-bottom: 12px; }
-  .field > label { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  .field > label .req { color: var(--danger); }
-  .field .hint { font-size: 11px; color: var(--faint); margin-top: 3px; line-height: 1.5; }
-  .field .fname { font-family: ui-monospace, Consolas, monospace; font-size: 10px; color: var(--faint); }
+  textarea.textarea {
+    width: 100%; min-height: 118px; resize: vertical; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 9px; background: #fff;
+    font: 13.5px/1.75 inherit; color: var(--text); outline: none;
+  }
+  textarea.textarea:focus { border-color: var(--accent); }
 
-  .file-row { display: flex; align-items: center; gap: 8px; }
-  .file-row input[type=file] { font-size: 12px; max-width: 220px; }
-  .file-row .state { font-size: 11px; color: var(--faint); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+  .fld > label { display: flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .fld .req { color: var(--danger); font-size: 11px; }
+  .fld .hint { margin-top: 3px; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; height: 34px; }
 
-  .result {
-    margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+  .foot {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  .foot .grow { flex: 1; }
+  .foot .btn { min-width: 84px; }
+
+  .banner {
+    margin-top: 12px; padding: 9px 12px; border-radius: 8px;
+    background: var(--warn-bg); border: 1px solid #EEDCB8; color: var(--warn);
     font-size: 12px; line-height: 1.6;
-    background: #fafaf8; border: 1px solid var(--line); word-break: break-all;
   }
-  .result.err { background: var(--danger-bg); border-color: #eccfcf; color: var(--danger); }
-  .result.ok { background: var(--ok-bg); border-color: #c6e6da; color: var(--ok); }
 
-  /* 出图结果：图片直接铺出来看，别只给一串链接 */
-  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
-  .shot { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #f2f1ed; }
-  .shot img { width: 100%; height: 150px; object-fit: cover; display: block; cursor: zoom-in; }
+  .res { margin-top: 16px; }
+  .res .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .res .head h3 { font-size: 14px; }
+  .task {
+    padding: 10px 12px; border-radius: 8px; background: #fafaf8;
+    border: 1px solid var(--line); font-size: 12.5px; line-height: 1.7;
+  }
+  .task .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 8px; }
+  .task .bar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
+  .task.err { background: var(--danger-bg); border-color: #ECCFCF; color: var(--danger); }
+  .task.ok { background: var(--ok-bg); border-color: #C6E6DA; color: var(--ok); }
+
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+  .shot { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #f4f3ef; }
+  .shot img { width: 100%; height: 168px; object-fit: cover; display: block; cursor: zoom-in; }
   .shot .bar {
-    display: flex; align-items: center; gap: 6px; padding: 4px 6px;
-    font-size: 11px; background: var(--panel); border-top: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px; padding: 5px 8px;
+    background: var(--panel); border-top: 1px solid var(--line); font-size: 11.5px;
   }
-  .shot .bar a { color: var(--accent); text-decoration: none; }
+  .shot .bar a { color: var(--accent); }
   .shot .bar a:hover { text-decoration: underline; }
+  .shot .bar .n { color: var(--faint); margin-left: auto; }
 
-  @media (max-width: 1000px) {
-    .layout.with-panel { grid-template-columns: 1fr; }
-    .detail { position: static; max-height: none; }
+  .runline {
+    display: flex; align-items: baseline; gap: 8px; font-size: 12px;
+    color: var(--muted); padding: 7px 0; border-bottom: 1px dashed var(--line);
   }
+  .runline:last-child { border-bottom: none; }
+  .runline .t { color: var(--faint); font-size: 11.5px; }
+  .runline .acts { margin-left: auto; display: flex; gap: 10px; }
 </style>
 </head>
 <body>
@@ -115,39 +144,84 @@
   </span>
 </header>
 
-<div class="wrap">
-  <div class="scenebar" id="scenebar"></div>
-  <div class="toolbar">
-    <input id="kw" class="input search" placeholder="搜图像工作流，比如 抠图、放大、换装、文生图">
-    <button class="btn" id="searchBtn">搜索</button>
-    <button class="btn" id="resetBtn">回到图片处理</button>
-    <span class="faint" id="count" style="font-size:12px;"></span>
+<div class="wrap narrow">
+  <div class="fpanel">
+    <div class="fhead">
+      <h2>自定义 AI 图像</h2>
+      <span class="faint" style="font-size:12px;">不绑工程、不入分镜，出图直接下载</span>
+      <span class="price" id="price"></span>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h">工作流 <span class="hint-inline">点右侧 ☆ 收藏，收藏的会钉在最上面</span></div>
+      <div class="wfrow">
+        <select class="select" id="wfSel"></select>
+        <button class="btn star" id="favBtn" title="收藏这个工作流">☆</button>
+        <input class="input search" id="wfSearch" placeholder="搜工作流：抠图 / 放大 / 换装…">
+      </div>
+      <div class="hint" id="wfHint">按用途分好了组：图片处理、一键抠图、修复放大、文生图、换装。</div>
+    </div>
+
+    <div class="sect" id="imgSect" hidden>
+      <div class="sect-h">参考图 <span class="hint-inline" id="imgHint">第 1 张必填</span></div>
+      <div class="slots" id="slots"></div>
+      <div class="hint">点空格选图，也可以把图片直接拖进来、或者在页面里按 Ctrl+V 粘贴。改图类工作流第一张就是原图。</div>
+    </div>
+
+    <div class="sect" id="textSect" hidden>
+      <div class="sect-h">提示词 <span class="hint-inline">先说你要什么，再写细节</span></div>
+      <textarea class="textarea" id="prompt"></textarea>
+      <div class="hint" id="promptHint"></div>
+    </div>
+
+    <div class="sect" id="otherSect" hidden>
+      <div class="sect-h">参数</div>
+      <div class="fields" id="fields"></div>
+    </div>
+
+    <div id="banner"></div>
+
+    <div class="foot">
+      <span class="faint" id="estCost" style="font-size:12px;"></span>
+      <span class="grow"></span>
+      <button class="btn" id="resetBtn">重置</button>
+      <button class="btn primary" id="runBtn" disabled>生成</button>
+    </div>
   </div>
 
-  <div class="layout" id="layout">
-    <div class="grid cards" id="list"></div>
-    <aside class="panel detail" id="panel" hidden></aside>
+  <div class="res">
+    <div class="head">
+      <h3>出图</h3>
+      <span class="faint" style="font-size:12px;" id="resTip">还没生成过</span>
+    </div>
+    <div id="taskBox"></div>
+    <div id="shotsBox"></div>
+    <div id="histBox" style="margin-top:12px;"></div>
   </div>
-  <div class="more" id="moreBar" hidden></div>
 </div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
 
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// 场景是给「我想干什么」服务的，不是给平台标签服务的。
-// tag 走平台的固定分类（覆盖面全），kw 走标题关键词（更精准）。
+const FAV_KEY = 'aipic.favs.v1';
+
+// 场景只为「我想干什么」分组，不照搬平​台标签。tag 走平台分类，kw 走标题关键词。
 const SCENES = [
-  { key: 'edit',  name: '图片处理', hint: '改画面 / 合成', tag: '图片处理', kw: '' },
-  { key: 'cut',   name: '一键抠图', hint: '去背景', kw: '抠图', tag: '' },
-  { key: 'up',    name: '修复放大', hint: '糊图变清晰', kw: '放大', tag: '' },
-  { key: 'gen',   name: '文生图', hint: '写词出图', tag: '图片生成', kw: '' },
-  { key: 'wear',  name: '换装', hint: '服装替换', kw: '换装', tag: '' },
+  { name: '图片处理', tag: '图片处理' },
+  { name: '一键抠图', kw: '抠图' },
+  { name: '修复放大', kw: '放大' },
+  { name: '文生图', tag: '图片生成' },
+  { name: '换装', kw: '换装' },
 ];
 
-let state = {
-  scene: 'edit', keyword: '', tag: '图片处理', items: [], current: null, fields: [],
-  page: 1, pageSize: 24, total: 0, loading: false,
+const state = {
+  groups: [], selId: '', searchItems: null,
+  detail: null, fields: [], loadedId: '',
+  imgFields: [], textField: null, otherFields: [], badFiles: [],
+  slots: {}, favs: [], runs: [], busy: false,
 };
 
 async function api(path, opts = {}) {
@@ -168,290 +242,538 @@ async function checkHealth() {
   }
 }
 
-function renderScenes() {
-  $('#scenebar').innerHTML = SCENES.map(s => `
-    <span class="scene ${state.scene === s.key ? 'on' : ''}" data-key="${s.key}">
-      ${esc(s.name)}<span class="d">${esc(s.hint)}</span>
-    </span>`).join('');
-  $('#scenebar').querySelectorAll('.scene').forEach(el => {
-    el.onclick = () => {
-      const s = SCENES.find(x => x.key === el.dataset.key);
-      state.scene = s.key; state.tag = s.tag; state.keyword = s.kw;
-      $('#kw').value = s.kw;
-      renderScenes(); closePanel(); loadList();
-    };
-  });
+// ---------------------------------------------------------------- 收藏
+function loadFavs() {
+  try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]') || []; }
+  catch { return []; }
+}
+function saveFavs() {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(state.favs)); } catch {}
 }
 
-async function loadList(more = false) {
-  if (state.loading) return;
-  const list = $('#list');
-  if (!more) {
-    state.page = 1; state.items = []; state.total = 0;
-    $('#moreBar').hidden = true;
-    list.innerHTML = '<div class="empty">加载中…</div>';
+// ---------------------------------------------------------------- 工作流列表
+async function loadGroups() {
+  const res = await Promise.all(SCENES.map(async s => {
+    const q = new URLSearchParams({ page_size: '100' });
+    if (s.tag) q.set('tag', s.tag);
+    if (s.kw) q.set('keyword', s.kw);
+    try {
+      const d = await api('/api/workflows?' + q);
+      return { name: s.name, items: d.items || [] };
+    } catch { return { name: s.name, items: [] }; }
+  }));
+  // 同一个工作流可能既在「图片处理」又命中「放大」关键词，只留第一次出现的分组
+  const seen = new Set();
+  state.groups = res.map(g => ({
+    name: g.name,
+    items: g.items.filter(w => (seen.has(w.workflow_id) ? false : (seen.add(w.workflow_id), true))),
+  })).filter(g => g.items.length);
+}
+
+function renderSelect() {
+  const sel = $('#wfSel');
+  const parts = [];
+  if (state.favs.length) {
+    parts.push('<optgroup label="★ 收藏">' + state.favs.map(f =>
+      `<option value="${esc(f.id)}">${esc(f.title)}</option>`).join('') + '</optgroup>');
   }
-  state.loading = true;
-  try {
-    const q = new URLSearchParams({
-      keyword: state.keyword, tag: state.tag, page: state.page, page_size: state.pageSize,
-    });
-    const data = await api('/api/workflows?' + q);
-    const items = data.items || [];
-    state.items = more ? state.items.concat(items) : items;
-    state.total = Number(data.total || 0);
-    renderList();
-    $('#count').textContent = state.items.length < state.total
-      ? `共 ${state.total} 个 · 已显示 ${state.items.length}` : `共 ${state.total} 个`;
-    renderMore();
-  } catch (e) {
-    list.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
-  } finally {
-    state.loading = false;
+  if (state.searchItems) {
+    parts.push('<optgroup label="搜索结果">' + state.searchItems.map(w =>
+      `<option value="${esc(w.workflow_id)}">${esc(w.title)}</option>`).join('') + '</optgroup>');
+  } else {
+    for (const g of state.groups) {
+      parts.push(`<optgroup label="${esc(g.name)}">` + g.items.map(w =>
+        `<option value="${esc(w.workflow_id)}">${esc(w.title)}</option>`).join('') + '</optgroup>');
+    }
+  }
+  sel.innerHTML = parts.join('') || '<option value="">（没有可用工作流）</option>';
+
+  const has = [...sel.options].some(o => o.value === state.selId);
+  if (has) {
+    sel.value = state.selId;
+    // 下拉里可能被重新渲染过（收藏、搜索），参数没变就不要重复拉接口
+    if (state.loadedId !== state.selId) openWorkflow(state.selId);
+  } else if (sel.options.length) {
+    state.selId = sel.options[0].value;
+    sel.value = state.selId;
+    if (state.selId) openWorkflow(state.selId);
   }
 }
 
-function renderMore() {
-  const bar = $('#moreBar');
-  const left = state.total - state.items.length;
-  if (left <= 0) { bar.hidden = true; return; }
-  bar.hidden = false;
-  bar.innerHTML = `<button class="btn" id="moreBtn">加载更多（还有 ${left} 个）</button>`;
-  $('#moreBtn').onclick = () => { state.page += 1; loadList(true); };
-}
-
-function renderList() {
-  const list = $('#list');
-  if (!state.items.length) {
-    list.innerHTML = `<div class="empty">这个场景下没搜到工作流。<br>
-      <span class="faint" style="font-size:12px;">换个关键词，或者去 <a href="/">工作流市场</a> 手动找个能用的。</span></div>`;
+async function doSearch(kw) {
+  const word = (kw || '').trim();
+  if (!word) {
+    state.searchItems = null;
+    renderSelect();
+    $('#wfHint').textContent = '按用途分好了组：图片处理、一键抠图、修复放大、文生图、换装。';
     return;
   }
-  list.innerHTML = state.items.map(w => {
-    const o = w.owner || {};
-    return `<div class="card" data-id="${esc(w.workflow_id)}">
-      <h3>${esc(w.title)}</h3>
-      <div class="desc">${esc(w.description || '无描述')}</div>
-      <div class="meta">
-        ${(w.tags || []).slice(0, 2).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
-        <span class="faint" style="font-size:11px;">${esc(o.display_name || '')}</span>
-        <span class="price">¥${esc(w.quote_amount || '—')}</span>
-      </div>
-    </div>`;
-  }).join('');
-  list.querySelectorAll('.card').forEach(el => {
-    el.onclick = () => openWorkflow(el.dataset.id, el);
-  });
-}
-
-async function openWorkflow(wid, cardEl) {
-  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c === cardEl));
-  const panel = $('#panel');
-  $('#layout').classList.add('with-panel');
-  panel.hidden = false;
-  panel.innerHTML = '<div class="empty">读取参数清单…</div>';
   try {
-    const data = await api('/api/workflows/' + wid);
-    state.current = data.detail;
-    state.fields = data.fields || [];
-    renderPanel();
+    const d = await api('/api/workflows?' + new URLSearchParams({ keyword: word, page_size: '60' }));
+    state.searchItems = d.items || [];
+    renderSelect();
+    $('#wfHint').textContent = state.searchItems.length
+      ? `搜到 ${state.searchItems.length} 个，选一个就出参数（搜的是全市场，不限图像分类）`
+      : '没搜到。换个说法，比如「抠图」「放大」；或者清空搜索回到分组。';
   } catch (e) {
-    panel.innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+    $('#wfHint').textContent = '搜索失败：' + e.message;
   }
 }
 
-function closePanel() {
-  $('#panel').hidden = true;
-  $('#layout').classList.remove('with-panel');
-  document.querySelectorAll('.card').forEach(c => c.classList.remove('on'));
-}
-
-function renderPanel() {
-  const d = state.current;
-  $('#panel').innerHTML = `
-    <div class="head">
-      <h2>${esc(d.title)}</h2>
-      <button class="close" onclick="closePanel()">×</button>
-    </div>
-    <div class="info">${esc(d.description || '无描述')}</div>
-    <div class="tagbar" style="margin-bottom:12px;">
-      ${(d.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
-      <span class="badge warn">¥${esc(d.quote_amount || '—')} / 次</span>
-      ${d.may_incur_external_model_cost ? '<span class="badge err">可能产生第三方费用</span>' : ''}
-    </div>
-
-    <div class="section-title">参数 <span class="faint">共 ${state.fields.length} 项</span></div>
-    <div id="form">
-      ${state.fields.map(renderField).join('') || '<div class="empty">这个工作流没有可填参数</div>'}
-    </div>
-
-    <div class="row" style="margin-top:16px;">
-      <button class="btn primary" id="runBtn">开始处理</button>
-      <span class="faint" style="font-size:12px;">会真实扣费</span>
-    </div>
-    <div id="result"></div>
-  `;
-  bindFieldEvents();
-  $('#runBtn').onclick = submitRun;
-}
-
-function renderField(f) {
-  const def = f.default;
-  let control = '';
-  if (f.control === 'select') {
-    control = `<select class="select" data-name="${esc(f.name)}">
-      ${f.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(def) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
-    </select>`;
-  } else if (f.kind === 'bool') {
-    control = `<label class="row" style="gap:6px;font-size:13px;">
-      <input type="checkbox" data-name="${esc(f.name)}" ${def ? 'checked' : ''}> 开启
-    </label>`;
-  } else if (f.kind === 'int' || f.kind === 'float') {
-    control = `<input class="input" type="number" step="${f.kind === 'int' ? 1 : 'any'}"
-      data-name="${esc(f.name)}" value="${esc(def ?? '')}">`;
-  } else if (f.kind === 'file') {
-    const mt = f.media_type || 'file';
-    const accept = mt === 'image' ? 'image/*' : (mt === 'video' ? 'video/*' : (mt === 'audio' ? 'audio/*' : ''));
-    control = `<div class="file-row">
-        <input type="file" data-file="${esc(f.name)}" data-media="${esc(mt)}" ${accept ? `accept="${accept}"` : ''}>
-        <span class="state" data-fileinfo="${esc(f.name)}">未选择</span>
-      </div>
-      <input type="hidden" data-name="${esc(f.name)}" value="">`;
-  } else {
-    const big = /文本|提示|描述|内容|prompt|text/i.test(f.label + ' ' + f.name);
-    const val = esc(def ?? '');
-    control = big
-      ? `<textarea class="textarea" data-name="${esc(f.name)}" rows="3">${val}</textarea>`
-      : `<input class="input" data-name="${esc(f.name)}" value="${val}">`;
-  }
-  return `<div class="field">
-    <label>${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}
-      <span class="fname">${esc(f.name)}</span></label>
-    ${control}
-    ${f.description ? `<div class="hint">${esc(f.description)}</div>` : ''}
-  </div>`;
-}
-
-function bindFieldEvents() {
-  document.querySelectorAll('[data-file]').forEach(inp => {
-    inp.onchange = async () => {
-      const file = inp.files[0];
-      if (!file) return;
-      const name = inp.dataset.file;
-      const info = document.querySelector(`[data-fileinfo="${name}"]`);
-      info.textContent = '上传中…';
-      try {
-        const fd = new FormData();
-        fd.append('file', file);
-        const res = await fetch('/api/stage', { method: 'POST', body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || '上传失败');
-        document.querySelector(`input[data-name="${name}"]`).value = data.path;
-        info.textContent = `${data.name} · ${(data.size / 1024 / 1024).toFixed(1)}MB`;
-      } catch (e) {
-        info.textContent = '上传失败';
-        alert(e.message);
-      }
-    };
-  });
-}
-
-function collectValues() {
-  const values = {};
-  document.querySelectorAll('[data-name]').forEach(el => {
-    values[el.dataset.name] = el.type === 'checkbox' ? el.checked : el.value;
-  });
-  return values;
-}
-
-async function submitRun() {
-  const btn = $('#runBtn');
-  const box = $('#result');
-  btn.disabled = true;
-  box.innerHTML = '<div class="result">提交中…</div>';
+// ---------------------------------------------------------------- 读取某个工作流的参数
+async function openWorkflow(wid) {
+  state.selId = wid;
+  renderFavState();
+  $('#runBtn').disabled = true;
   try {
-    const data = await api(`/api/workflows/${state.current.workflow_id}/run`, {
-      method: 'POST',
-      body: JSON.stringify({ values: collectValues() }),
-    });
-    box.innerHTML = `<div class="result ok">已进队列，任务 <span class="mono">${esc(data.task_id)}</span></div>`;
-    pollTask(data.task_id, box);
+    const d = await api('/api/workflows/' + wid);
+    state.detail = d.detail || {};
+    state.fields = d.fields || [];
+    state.loadedId = wid;
+    classify();
+    state.slots = {};
+    $('#prompt').dataset.touched = '';   // 换工作流就按新默认值重填提示词
+    renderAll();
   } catch (e) {
-    box.innerHTML = `<div class="result err">${esc(e.message)}</div>`;
-    btn.disabled = false;
+    $('#wfHint').textContent = '读取参数失败：' + e.message;
   }
 }
 
-function pickUrls(outputs) {
-  const out = [];
-  const walk = v => {
-    if (!v) return;
-    if (typeof v === 'string') {
-      if (/^https?:\/\//i.test(v)) out.push(v);
-      return;
-    }
-    if (Array.isArray(v)) { v.forEach(walk); return; }
-    if (typeof v === 'object') Object.values(v).forEach(walk);
-  };
-  walk(outputs || {});
-  return [...new Set(out)];
+// 把平台那套 node_xx_yyy 字段折成三块：参考图图位、提示词、其余参数。
+// 图像页只处理图片，遇到要视频/音频输入的工作流直接拦掉，别让人白扣费。
+function classify() {
+  const files = state.fields.filter(f => f.kind === 'file');
+  state.imgFields = files.filter(f => (f.media_type || '') === 'image');
+  state.badFiles = files.filter(f => (f.media_type || '') !== 'image');
+
+  const strings = state.fields.filter(f => f.kind === 'string' && f.control !== 'select');
+  state.textField = strings.find(f => /提示|描述|文本|指令|prompt|text/i.test(f.label + ' ' + f.name))
+    || strings[0] || null;
+
+  const skip = new Set([...state.imgFields, state.textField, ...state.badFiles].filter(Boolean).map(f => f.name));
+  state.otherFields = state.fields.filter(f => !skip.has(f.name));
 }
 
-async function pollTask(tid, box) {
-  for (let i = 0; i < 240; i++) {
-    await new Promise(r => setTimeout(r, 3000));
-    try {
-      const t = await api('/api/tasks/' + tid);
-      if (t.status === 'succeeded') {
-        const urls = pickUrls(t.result?.outputs);
-        const imgs = urls.filter(u => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u) || /image/i.test(u));
-        const show = imgs.length ? imgs : urls;
-        const grid = show.length
-          ? `<div class="shots">${show.map((u, i) => `
-              <div class="shot">
-                <a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="结果 ${i + 1}"
-                     onerror="this.style.display='none'"></a>
-                <div class="bar">
-                  <a href="${esc(u)}" target="_blank">看原图</a>
-                  <a href="${esc(u)}" download>下载</a>
-                </div>
-              </div>`).join('')}</div>`
-          : '';
-        box.innerHTML = `<div class="result ok">处理完成${t.cost ? ' · 花费 ¥' + esc(t.cost) : ''}
-          ${urls.length ? '' : '（没有拿到输出地址）'}</div>${grid}
-          ${urls.length ? `<div class="faint" style="font-size:11px;margin-top:8px;">
-            结果文件仍在平台服务器上，需要留档就点「下载」。任务记录在 <a href="/tasks">任务</a> 页。</div>` : ''}`;
-        $('#runBtn').disabled = false;
-        return;
-      }
-      if (t.status === 'failed' || t.status === 'dropped') {
-        box.innerHTML = `<div class="result err">失败：${esc(t.error || '未知')}</div>`;
-        $('#runBtn').disabled = false;
-        return;
-      }
-      box.innerHTML = `<div class="result">处理中… 状态 ${esc(t.result?.run_status || t.status)}</div>`;
-    } catch { /* 单次轮询失败忽略 */ }
-  }
+function renderAll() {
+  renderPrice();
+  renderSlots();
+  renderPrompt();
+  renderOthers();
+  renderBanner();
   $('#runBtn').disabled = false;
 }
 
-$('#searchBtn').onclick = () => {
-  state.keyword = $('#kw').value.trim();
-  state.tag = '';
-  state.scene = '';
-  renderScenes();
-  loadList();
-};
-$('#kw').onkeydown = e => { if (e.key === 'Enter') $('#searchBtn').click(); };
-$('#resetBtn').onclick = () => {
-  const s = SCENES[0];
-  state.scene = s.key; state.tag = s.tag; state.keyword = s.kw;
-  $('#kw').value = ''; renderScenes(); closePanel(); loadList();
+function renderPrice() {
+  const d = state.detail || {};
+  $('#price').textContent = d.quote_amount ? `¥${Number(d.quote_amount).toFixed(2)} / 次` : '';
+  $('#estCost').textContent = d.quote_amount
+    ? `这一跑大约 ¥${Number(d.quote_amount).toFixed(2)}，点「生成」就真扣费`
+    : '点「生成」就真扣费';
+}
+
+function renderFavState() {
+  const on = state.favs.some(f => f.id === state.selId);
+  const b = $('#favBtn');
+  b.classList.toggle('on', on);
+  b.textContent = on ? '★' : '☆';
+  b.title = on ? '已收藏，再点取消' : '收藏这个工作流';
+}
+
+function renderSlots() {
+  const sect = $('#imgSect');
+  sect.hidden = !state.imgFields.length;
+  const req = state.imgFields.filter(f => f.required).length;
+  $('#imgHint').textContent = req
+    ? `共 ${state.imgFields.length} 张，前 ${req} 张必填`
+    : `共 ${state.imgFields.length} 张，都选填`;
+
+  $('#slots').innerHTML = state.imgFields.map((f, i) => {
+    const s = state.slots[f.name];
+    const cap = `${i + 1} · ${f.label}`;
+    if (s && s.busy) {
+      return `<div class="slot filled" data-name="${esc(f.name)}">
+        <span class="busy">上传中…</span></div>`;
+    }
+    return `<div class="slot ${s ? 'filled' : ''}" data-name="${esc(f.name)}">
+      ${s ? `<img src="${esc(s.url)}" alt="">`
+          : `<div class="ph"><b>＋</b>选图<span>${esc(f.label)}</span></div>`}
+      ${f.required ? '<span class="tagreq">必填</span>' : ''}
+      <span class="cap" title="${esc(f.label)}">${esc(cap)}</span>
+      ${s ? `<button class="del" data-del="${esc(f.name)}" title="移除">×</button>` : ''}
+    </div>`;
+  }).join('');
+
+  $('#slots').querySelectorAll('.slot').forEach(el => {
+    const name = el.dataset.name;
+    el.onclick = ev => {
+      if (ev.target.dataset && ev.target.dataset.del) {
+        delete state.slots[name];
+        renderSlots();
+        return;
+      }
+      pickFile(name);
+    };
+    el.ondragover = ev => { ev.preventDefault(); el.classList.add('drag'); };
+    el.ondragleave = () => el.classList.remove('drag');
+    el.ondrop = ev => {
+      ev.preventDefault();
+      el.classList.remove('drag');
+      const f = (ev.dataTransfer.files || [])[0];
+      if (f && /^image\//.test(f.type)) uploadTo(name, f);
+    };
+  });
+}
+
+function renderPrompt() {
+  const f = state.textField;
+  $('#textSect').hidden = !f;
+  if (!f) return;
+  const box = $('#prompt');
+  if (!box.dataset.touched) box.value = f.default ?? '';
+  box.placeholder = f.description
+    ? f.description.slice(0, 120)
+    : '写你要的效果，越具体越好：主体、动作、光线、构图。';
+  $('#promptHint').textContent = f.required
+    ? '必填。只说风格容易出歪，把画面里有什么、放在哪儿说清楚。'
+    : '选填。留空就按参考图自己发挥。';
+  box.oninput = () => { box.dataset.touched = '1'; };
+}
+
+// 种子类字段平台给的是空默认值，但标了必填。空着提交会被拦，用户还得自己想数字，
+// 所以没填就随机一个：出图本来也是抽卡，随机才是常态。
+function isSeed(f) { return /种子|seed/i.test(f.label + ' ' + f.name); }
+function fieldDefault(f) {
+  const v = f.default;
+  if ((v === undefined || v === null || v === '') && isSeed(f)) {
+    return Math.floor(Math.random() * 900000 + 100000);
+  }
+  return v;
+}
+
+function renderOthers() {
+  const sect = $('#otherSect');
+  sect.hidden = !state.otherFields.length;
+  $('#fields').innerHTML = state.otherFields.map(f => {
+    let ctrl = '';
+    const def = fieldDefault(f);
+    if (f.control === 'select' && (f.options || []).length) {
+      ctrl = `<select class="select" data-f="${esc(f.name)}">` + f.options.map(o =>
+        `<option value="${esc(o.value)}" ${String(o.value) === String(def) ? 'selected' : ''}>${esc(o.label)}</option>`
+      ).join('') + '</select>';
+    } else if (f.kind === 'bool') {
+      ctrl = `<label class="chk"><input type="checkbox" data-f="${esc(f.name)}" ${def ? 'checked' : ''}> 开启</label>`;
+    } else if (f.kind === 'int' || f.kind === 'float') {
+      ctrl = `<input class="input" type="number" step="${f.kind === 'int' ? 1 : 'any'}"
+        data-f="${esc(f.name)}" value="${esc(def ?? '')}">`;
+    } else {
+      ctrl = `<input class="input" data-f="${esc(f.name)}" value="${esc(def ?? '')}">`;
+    }
+    return `<div class="fld">
+      <label>${esc(f.label)}${f.required && !isSeed(f) ? ' <span class="req">*</span>' : ''}</label>
+      ${ctrl}
+      ${isSeed(f) ? '<div class="hint">留空就随机，同一种子出同一张</div>'
+        : (f.description && f.description !== f.label ? `<div class="hint">${esc(f.description)}</div>` : '')}
+    </div>`;
+  }).join('');
+}
+
+function renderBanner() {
+  const box = $('#banner');
+  if (state.badFiles.length) {
+    const names = state.badFiles.map(f => `${f.label}（${f.media_type || '文件'}）`).join('、');
+    box.innerHTML = `<div class="banner">这个工作流还要 <b>${esc(names)}</b> 输入，图像页只收图片，
+      换一个工作流，或者去 <a href="/">工作流市场</a> 单独跑。</div>`;
+    $('#runBtn').disabled = true;
+  } else {
+    box.innerHTML = '';
+  }
+  if (state.detail && state.detail.may_incur_external_model_cost) {
+    box.innerHTML += '<div class="banner">这个工作流可能调用第三方模型，除平台费外还会产生外部费用。</div>';
+  }
+}
+
+// ---------------------------------------------------------------- 上传
+let pickTarget = '';
+function pickFile(name) {
+  pickTarget = name;
+  const inp = $('#fileInput');
+  inp.value = '';
+  inp.click();
+}
+$('#fileInput').onchange = () => {
+  const f = $('#fileInput').files[0];
+  if (f && pickTarget) uploadTo(pickTarget, f);
 };
 
-checkHealth();
-renderScenes();
-loadList();
+async function uploadTo(name, file) {
+  state.slots[name] = { busy: true };
+  renderSlots();
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/stage', { method: 'POST', body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || '上传失败');
+    state.slots[name] = { path: data.path, url: data.url, name: data.name };
+  } catch (e) {
+    delete state.slots[name];
+    alert('上传失败：' + e.message);
+  }
+  renderSlots();
+}
+
+// 页面里直接 Ctrl+V 贴图，落到第一个空格
+document.addEventListener('paste', e => {
+  const imgs = [...((e.clipboardData && e.clipboardData.items) || [])]
+    .filter(it => it.type && it.type.startsWith('image/'));
+  if (!imgs.length) return;
+  const target = state.imgFields.find(f => !state.slots[f.name] || state.slots[f.name].busy);
+  if (!target) return;
+  const file = imgs[0].getAsFile();
+  if (!file) return;
+  e.preventDefault();
+  uploadTo(target.name, file);
+});
+
+// ---------------------------------------------------------------- 提交
+function collectValues() {
+  const values = {};
+  for (const f of state.imgFields) {
+    const s = state.slots[f.name];
+    if (s && s.path) values[f.name] = s.path;
+  }
+  if (state.textField) {
+    const v = ($('#prompt').value || '').trim();
+    if (v) values[state.textField.name] = v;
+  }
+  for (const f of state.otherFields) {
+    const el = document.querySelector(`[data-f="${f.name}"]`);
+    if (!el) continue;
+    if (el.type === 'checkbox') values[f.name] = el.checked;
+    else if (f.kind === 'int') values[f.name] = el.value === '' ? '' : parseInt(el.value, 10);
+    else if (f.kind === 'float') values[f.name] = el.value === '' ? '' : parseFloat(el.value);
+    else values[f.name] = el.value;
+  }
+  return values;
+}
+
+function checkRequired() {
+  const miss = [];
+  for (const f of state.imgFields) {
+    const s = state.slots[f.name];
+    if (f.required && !(s && s.path)) miss.push(f.label);
+  }
+  if (state.textField && state.textField.required && !($('#prompt').value || '').trim()) {
+    miss.push(state.textField.label);
+  }
+  for (const f of state.otherFields) {
+    if (!f.required || isSeed(f)) continue;
+    const el = document.querySelector(`[data-f="${f.name}"]`);
+    if (el && el.type !== 'checkbox' && String(el.value).trim() === '') miss.push(f.label);
+  }
+  return miss;
+}
+
+async function submit() {
+  if (state.busy || !state.selId) return;
+  const miss = checkRequired();
+  if (miss.length) {
+    toast('还差：' + miss.join('、'));
+    return;
+  }
+  const btn = $('#runBtn');
+  state.busy = true;
+  btn.disabled = true;
+  btn.textContent = '提交中…';
+  $('#taskBox').innerHTML = '<div class="task">提交中…</div>';
+  $('#shotsBox').innerHTML = '';
+  try {
+    const data = await api(`/api/workflows/${state.selId}/run`, {
+      method: 'POST',
+      body: JSON.stringify({ values: collectValues() }),
+    });
+    $('#taskBox').innerHTML = `<div class="task">已进队列 · 任务 <span class="mono">${esc(data.task_id)}</span>
+      <div class="bar"><i style="width:4%"></i></div></div>`;
+    poll(data.task_id);
+  } catch (e) {
+    $('#taskBox').innerHTML = `<div class="task err">提交失败：${esc(e.message)}</div>`;
+    resetBtn();
+  }
+}
+
+function resetBtn() {
+  state.busy = false;
+  const btn = $('#runBtn');
+  btn.disabled = false;
+  btn.textContent = '生成';
+}
+
+const OPEN_STATUS = ['pending', 'queued', 'running', 'submitting', 'uploading'];
+
+async function poll(tid) {
+  const title = state.detail && state.detail.title || '';
+  for (let i = 0; i < 300; i++) {
+    await new Promise(r => setTimeout(r, 2500));
+    let t;
+    try { t = await api('/api/tasks/' + tid); }
+    catch { continue; }
+
+    if (t.status === 'succeeded') {
+      const urls = pickImages(t.result);
+      const cost = t.cost ? Number(t.cost).toFixed(2) : '';
+      $('#taskBox').innerHTML = `<div class="task ok">出图完成${cost ? ' · 花费 ¥' + esc(cost) : ''}
+        ${urls.length ? ` · ${urls.length} 张` : '（没拿到输出地址，去 <a href="/tasks">任务</a> 页看原始返回）'}</div>`;
+      renderShots(urls, title, tid);
+      state.runs.unshift({ tid, title, at: t.finished_at || t.created_at || '', cost, count: urls.length });
+      renderHistory();
+      resetBtn();
+      return;
+    }
+    if (t.status === 'failed' || t.status === 'dropped' || t.status === 'canceled') {
+      $('#taskBox').innerHTML = `<div class="task err">${esc(t.status === 'canceled' ? '已取消' : '失败')}：${esc(String(t.error || '没留下原因').split('\n')[0].slice(0, 200))}</div>`;
+      resetBtn();
+      return;
+    }
+    const pct = Math.max(4, Math.min(96, Number(t.progress) || 0));
+    const phase = t.phase || t.status_cn || t.status || '';
+    $('#taskBox').innerHTML = `<div class="task">${esc(phase)}${pct > 4 ? ' · ' + pct + '%' : ''}
+      <div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }
+  $('#taskBox').innerHTML = '<div class="task err">等太久了，去 <a href="/tasks">任务</a> 页看进度。</div>';
+  resetBtn();
+}
+
+// 平台返回的 outputs 结构不稳定，别硬解字段名：递归把地址全捞出来。
+// 出图地址常常没有扩展名（.../assets/asset_xxx/content），所以不按后缀过滤，
+// 只排掉明显是视频/音频/文本的，剩下的都是图。
+function pickImages(result) {
+  const out = [];
+  const walk = v => {
+    if (!v) return;
+    if (typeof v === 'string') { if (/^https?:\/\//i.test(v)) out.push(v); return; }
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(result && result.outputs);
+  if (!out.length && result && typeof result.url === 'string') out.push(result.url);
+  return [...new Set(out)].filter(u => !/\.(mp4|mov|m4v|webm|mkv|avi|mp3|wav|m4a|flac|aac|txt|json)(\?|$)/i.test(u));
+}
+
+function dlLink(u, title, i) {
+  const base = (title || '图像').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+  const name = `${base}_${String(i + 1).padStart(2, '0')}`;
+  return `/api/image-result?url=${encodeURIComponent(u)}&name=${encodeURIComponent(name)}`;
+}
+
+function renderShots(urls, title, tid) {
+  const box = $('#shotsBox');
+  if (!urls.length) { box.innerHTML = ''; return; }
+  $('#resTip').textContent = `本次 ${urls.length} 张`;
+  box.innerHTML = `<div class="shots">` + urls.map((u, i) => `
+    <div class="shot">
+      <a href="${esc(u)}" target="_blank" rel="noreferrer">
+        <img src="${esc(u)}" alt="结果 ${i + 1}" onerror="this.style.opacity=.25">
+      </a>
+      <div class="bar">
+        <a href="${esc(u)}" target="_blank" rel="noreferrer">看原图</a>
+        <a href="${esc(dlLink(u, title, i))}">下载</a>
+        <span class="n">${i + 1}</span>
+      </div>
+    </div>`).join('') + '</div>';
+}
+
+function renderHistory() {
+  const box = $('#histBox');
+  if (!state.runs.length) { box.innerHTML = ''; return; }
+  box.innerHTML = state.runs.slice(0, 8).map(r => `
+    <div class="runline">
+      <span class="t">${esc(String(r.at || '').slice(5, 16))}</span>
+      <span>${esc((r.title || '').slice(0, 40))}</span>
+      <span class="t">${r.count} 张${r.cost ? ' · ¥' + esc(r.cost) : ''}</span>
+      <span class="acts">
+        <a href="/tasks" title="看这次任务的原始返回">任务</a>
+      </span>
+    </div>`).join('');
+}
+
+// ---------------------------------------------------------------- 提示
+let toastTimer = null;
+function toast(msg) {
+  let el = $('#toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);'
+      + 'background:#22211e;color:#fff;font-size:13px;padding:9px 16px;border-radius:8px;'
+      + 'box-shadow:0 4px 16px rgba(0,0,0,.18);z-index:99;opacity:0;transition:opacity .18s;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+}
+
+// ---------------------------------------------------------------- 绑定
+$('#wfSel').onchange = e => {
+  state.selId = e.target.value;
+  $('#prompt').dataset.touched = '';
+  if (state.selId) openWorkflow(state.selId);
+};
+
+$('#favBtn').onclick = () => {
+  if (!state.selId) return;
+  const has = state.favs.findIndex(f => f.id === state.selId);
+  if (has >= 0) {
+    state.favs.splice(has, 1);
+    toast('已取消收藏');
+  } else {
+    state.favs.unshift({ id: state.selId, title: (state.detail && state.detail.title) || state.selId });
+    toast('已收藏，下次在列表最上面');
+  }
+  saveFavs();
+  renderFavState();
+  renderSelect();
+};
+
+let searchTimer = null;
+$('#wfSearch').oninput = e => {
+  clearTimeout(searchTimer);
+  const v = e.target.value;
+  searchTimer = setTimeout(() => doSearch(v), 420);
+};
+
+$('#runBtn').onclick = submit;
+
+$('#resetBtn').onclick = () => {
+  state.slots = {};
+  $('#prompt').value = state.textField ? (state.textField.default ?? '') : '';
+  $('#prompt').dataset.touched = '';
+  renderSlots();
+  renderOthers();
+  $('#taskBox').innerHTML = '';
+  $('#shotsBox').innerHTML = '';
+  $('#resTip').textContent = '还没生成过';
+};
+
+// ---------------------------------------------------------------- 启动
+(async function init() {
+  state.favs = loadFavs();
+  checkHealth();
+  // ?wf=xxx 直接打开某个工作流（分享/收藏页跳过来都能用）
+  const want = new URLSearchParams(location.search).get('wf');
+  if (want) state.selId = want;
+  $('#resTip').textContent = '加载工作流列表…';
+  try {
+    await loadGroups();
+    renderSelect();
+    renderFavState();
+    $('#resTip').textContent = '还没生成过';
+  } catch (e) {
+    $('#wfHint').textContent = '加载失败：' + e.message;
+    $('#resTip').textContent = '加载失败';
+  }
+})();
 </script>
 <script src="/static/version.js?v=1.0.0" defer></script>
 </body>

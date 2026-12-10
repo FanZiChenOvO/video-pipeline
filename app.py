@@ -23,11 +23,11 @@ import zipfile
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import uvicorn
 from fastapi import Body, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 import chenyu
@@ -896,6 +896,57 @@ async def stage_file(file: UploadFile = File(...)):
     rel = worker.rel(dest)
     return {"path": rel, "name": safe, "size": dest.stat().st_size,
             "duration": round(dur, 3), "url": _media_url(rel)}
+
+
+@app.get("/api/image-result")
+def image_result(url: str = "", name: str = "", probe: int = 0):
+    """把平台出图转成附件下载。
+
+    出图地址在第三方域，浏览器里 `<a download>` 跨域无效，点「下载」只会
+    新开一个标签页看大图；WebView2 下更糟，什么都不发生。所以走服务端转发，
+    带 Content-Disposition: attachment，落盘才有文件名。
+
+    probe=1 只取 1 个字节，给前端提交前探活（4xx/超时当场报错，别下个空文件）。
+    """
+    import urllib.request
+
+    u = str(url or "").strip()
+    if not u.lower().startswith(("http://", "https://")):
+        raise HTTPException(400, "url 必须是 http/https")
+    req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        resp = urllib.request.urlopen(req, timeout=30)
+    except Exception as e:  # noqa: BLE001 网络层什么都可能抛
+        raise HTTPException(502, f"取图失败：{e}")
+
+    if probe:
+        resp.read(1)
+        resp.close()
+        return {"ok": True, "size": resp.headers.get("Content-Length")}
+
+    ctype = resp.headers.get("Content-Type") or "application/octet-stream"
+    if name:
+        # 前端给的常是「工作流名_01」，没扩展名；按 URL 里的后缀补，别把 jpg 存成 .png
+        base = Path(name).stem or "image"
+        suffix = Path(name).suffix or Path(urlparse(u).path).suffix or ".png"
+        if len(suffix) > 6 or not suffix.startswith("."):
+            suffix = ".png"
+        disp = f"attachment; filename*=UTF-8''{quote(_safe_name(base) + suffix)}"
+    else:
+        disp = "attachment"
+
+    def _iter():
+        try:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            resp.close()
+
+    return StreamingResponse(_iter(), media_type=ctype,
+                             headers={"Content-Disposition": disp})
 
 
 @app.post("/api/video-strip-audio")
