@@ -178,7 +178,7 @@ def _open_window(url: str) -> None:
     # 自动化测试 / 想当后台服务跑时用：OUFEN_NO_WINDOW=1 只起服务不弹窗
     if os.environ.get("OUFEN_NO_WINDOW") == "1":
         _log("OUFEN_NO_WINDOW=1，只跑服务不弹窗")
-        threading.Event().wait()
+        _wait_for_shutdown()
         return
 
     try:
@@ -204,7 +204,24 @@ def _open_window(url: str) -> None:
 
     webbrowser.open(url)
     _log("退到默认浏览器；服务保持运行，关掉浏览器后请再双击一次图标（会复用同一份服务）")
-    threading.Event().wait()
+    _wait_for_shutdown()
+
+
+# ------------------------------------------------------------------ 常驻
+def _wait_for_shutdown() -> None:
+    """等 /api/shutdown，置位就返回，让 main() 正常收尾退出。
+
+    这里等的必须是 app 里那个真事件。早期版本等的是临时 new 出来的 Event，
+    永远没人 set：端口早就释放了、「停止服务.bat」也提示成功，进程却一直挂着
+    （实测挂过 28 小时），任务管理器里留一个不占端口的僵尸。
+    """
+    try:
+        from app import shutdown_event
+        shutdown_event().wait()
+    except Exception:
+        _log("拿不到 shutdown 事件，退成永久等待：\n" + traceback.format_exc())
+        threading.Event().wait()
+    _log("收到退出请求，进程结束")
 
 
 # ------------------------------------------------------------------ 网页版
@@ -228,7 +245,7 @@ def _open_browser(url: str) -> None:
         _alert(f"没能自动打开浏览器。\n\n手动在浏览器里打开：\n{url}\n\n"
                f"（服务已经在跑，这个窗口可以留着）", icon=0x30)
     _log("服务常驻中；停止请双击「停止服务.bat」，或关掉这个进程")
-    threading.Event().wait()
+    _wait_for_shutdown()
 
 
 # ------------------------------------------------------------------ 入口
