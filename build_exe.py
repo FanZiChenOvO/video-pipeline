@@ -523,6 +523,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="打 exe / 安装包")
     ap.add_argument("--bump", action="store_true", help="打包前把小版本号 +1")
     ap.add_argument("--installer", action="store_true", help="顺带编译安装包（需要 Inno Setup）")
+    ap.add_argument("--no-green", action="store_true",
+                    help="只交付安装包：编译完把 dist\\<程序目录> 删掉，dist 里只留 .exe")
     args = ap.parse_args()
 
     print("\n=== 打 exe ===\n")
@@ -544,6 +546,13 @@ def main() -> None:
     installer = build_installer() if args.installer else None
     rescue_user_data()      # 先抢救旧 dist 里的工程/库，再清旧产物
     purge_trash()           # 产物和安装包都出来了，上一版才真没用了
+
+    if installer and args.no_green:
+        # 只要安装包。程序目录是编译安装包的中间产物，留着只会让人以为
+        # 「还能拷这个文件夹去用」，两份程序各跑各的，素材反而对不上。
+        shutil.rmtree(OUT, ignore_errors=True)
+        log("--no-green：已删掉程序目录，dist 里只留安装包")
+
     if installer:
         print(f"\n安装包：{installer}\n")
     else:

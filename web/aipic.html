@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 图像处理 · 素材与配音流水线</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  .scenebar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .scene {
+    padding: 7px 14px; border-radius: 18px; cursor: pointer; font-size: 13px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+    transition: all .12s;
+  }
+  .scene:hover { border-color: var(--line2); color: var(--text); }
+  .scene.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  .scene .d { font-size: 11px; opacity: .7; margin-left: 4px; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .toolbar .search { width: 280px; }
+
+  .layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+  .layout.with-panel { grid-template-columns: minmax(0, 1fr) 470px; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+  .more { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 8px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; cursor: pointer; transition: border-color .12s, box-shadow .12s;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card:hover { border-color: var(--line2); box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+  .card.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24,95,165,.09); }
+  .card h3 { line-height: 1.45; }
+  .card .desc {
+    color: var(--muted); font-size: 12px; line-height: 1.55;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: auto; }
+  .card .price { margin-left: auto; font-size: 12px; color: var(--warn); font-weight: 500; }
+
+  .detail {
+    position: sticky; top: 76px; max-height: calc(100vh - 96px);
+    overflow-y: auto; padding: 16px;
+  }
+  .detail .head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .detail .close { background: none; border: none; font-size: 20px; color: var(--faint); cursor: pointer; line-height: 1; padding: 0 4px; }
+  .detail .close:hover { color: var(--text); }
+  .detail .info { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 8px 0 12px; }
+
+  .section-title {
+    display: flex; align-items: center; gap: 8px;
+    margin: 16px 0 10px; padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13px; font-weight: 500;
+  }
+  .section-title .faint { font-weight: 400; font-size: 12px; }
+
+  .field { margin-bottom: 12px; }
+  .field > label { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field > label .req { color: var(--danger); }
+  .field .hint { font-size: 11px; color: var(--faint); margin-top: 3px; line-height: 1.5; }
+  .field .fname { font-family: ui-monospace, Consolas, monospace; font-size: 10px; color: var(--faint); }
+
+  .file-row { display: flex; align-items: center; gap: 8px; }
+  .file-row input[type=file] { font-size: 12px; max-width: 220px; }
+  .file-row .state { font-size: 11px; color: var(--faint); }
+
+  .result {
+    margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+    font-size: 12px; line-height: 1.6;
+    background: #fafaf8; border: 1px solid var(--line); word-break: break-all;
+  }
+  .result.err { background: var(--danger-bg); border-color: #eccfcf; color: var(--danger); }
+  .result.ok { background: var(--ok-bg); border-color: #c6e6da; color: var(--ok); }
+
+  /* 出图结果：图片直接铺出来看，别只给一串链接 */
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+  .shot { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #f2f1ed; }
+  .shot img { width: 100%; height: 150px; object-fit: cover; display: block; cursor: zoom-in; }
+  .shot .bar {
+    display: flex; align-items: center; gap: 6px; padding: 4px 6px;
+    font-size: 11px; background: var(--panel); border-top: 1px solid var(--line);
+  }
+  .shot .bar a { color: var(--accent); text-decoration: none; }
+  .shot .bar a:hover { text-decoration: underline; }
+
+  @media (max-width: 1000px) {
+    .layout.with-panel { grid-template-columns: 1fr; }
+    .detail { position: static; max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>素材与配音流水线</h1>
+    <span>AI 图像处理</span>
+  </div>
+  <nav>
+    <a href="/">工作流</a>
+    <a href="/aipic" class="active">AI 图像</a>
+    <a href="/storyboard">工程</a>
+    <a href="/tasks">任务</a>
+    <a href="/library">素材库</a>
+    <a href="/ai-library">ai库</a>
+    <a href="/characters">角色库</a>
+    <a href="/settings">设置</a>
+  </nav>
+  <div class="spacer"></div>
+  <span id="health" class="faint" style="font-size:12px;display:flex;align-items:center;gap:6px;">
+    <span class="dot"></span><span>检查中</span>
+  </span>
+</header>
+
+<div class="wrap">
+  <div class="scenebar" id="scenebar"></div>
+  <div class="toolbar">
+    <input id="kw" class="input search" placeholder="搜图像工作流，比如 抠图、放大、换装、文生图">
+    <button class="btn" id="searchBtn">搜索</button>
+    <button class="btn" id="resetBtn">回到图片处理</button>
+    <span class="faint" id="count" style="font-size:12px;"></span>
+  </div>
+
+  <div class="layout" id="layout">
+    <div class="grid cards" id="list"></div>
+    <aside class="panel detail" id="panel" hidden></aside>
+  </div>
+  <div class="more" id="moreBar" hidden></div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 场景是给「我想干什么」服务的，不是给平台标签服务的。
+// tag 走平台的固定分类（覆盖面全），kw 走标题关键词（更精准）。
+const SCENES = [
+  { key: 'edit',  name: '图片处理', hint: '改画面 / 合成', tag: '图片处理', kw: '' },
+  { key: 'cut',   name: '一键抠图', hint: '去背景', kw: '抠图', tag: '' },
+  { key: 'up',    name: '修复放大', hint: '糊图变清晰', kw: '放大', tag: '' },
+  { key: 'gen',   name: '文生图', hint: '写词出图', tag: '图片生成', kw: '' },
+  { key: 'wear',  name: '换装', hint: '服装替换', kw: '换装', tag: '' },
+];
+
+let state = {
+  scene: 'edit', keyword: '', tag: '图片处理', items: [], current: null, fields: [],
+  page: 1, pageSize: 24, total: 0, loading: false,
+};
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `请求失败 ${res.status}`);
+  return data;
+}
+
+async function checkHealth() {
+  const box = $('#health');
+  try {
+    const h = await api('/api/health');
+    box.innerHTML = `<span class="dot ${h.api ? 'ok' : 'bad'}"></span><span>${h.api ? '接口正常' : '接口异常'}</span>`;
+    if (!h.api) box.title = h.msg || '';
+  } catch {
+    box.innerHTML = `<span class="dot bad"></span><span>服务未响应</span>`;
+  }
+}
+
+function renderScenes() {
+  $('#scenebar').innerHTML = SCENES.map(s => `
+    <span class="scene ${state.scene === s.key ? 'on' : ''}" data-key="${s.key}">
+      ${esc(s.name)}<span class="d">${esc(s.hint)}</span>
+    </span>`).join('');
+  $('#scenebar').querySelectorAll('.scene').forEach(el => {
+    el.onclick = () => {
+      const s = SCENES.find(x => x.key === el.dataset.key);
+      state.scene = s.key; state.tag = s.tag; state.keyword = s.kw;
+      $('#kw').value = s.kw;
+      renderScenes(); closePanel(); loadList();
+    };
+  });
+}
+
+async function loadList(more = false) {
+  if (state.loading) return;
+  const list = $('#list');
+  if (!more) {
+    state.page = 1; state.items = []; state.total = 0;
+    $('#moreBar').hidden = true;
+    list.innerHTML = '<div class="empty">加载中…</div>';
+  }
+  state.loading = true;
+  try {
+    const q = new URLSearchParams({
+      keyword: state.keyword, tag: state.tag, page: state.page, page_size: state.pageSize,
+    });
+    const data = await api('/api/workflows?' + q);
+    const items = data.items || [];
+    state.items = more ? state.items.concat(items) : items;
+    state.total = Number(data.total || 0);
+    renderList();
+    $('#count').textContent = state.items.length < state.total
+      ? `共 ${state.total} 个 · 已显示 ${state.items.length}` : `共 ${state.total} 个`;
+    renderMore();
+  } catch (e) {
+    list.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+  } finally {
+    state.loading = false;
+  }
+}
+
+function renderMore() {
+  const bar = $('#moreBar');
+  const left = state.total - state.items.length;
+  if (left <= 0) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<button class="btn" id="moreBtn">加载更多（还有 ${left} 个）</button>`;
+  $('#moreBtn').onclick = () => { state.page += 1; loadList(true); };
+}
+
+function renderList() {
+  const list = $('#list');
+  if (!state.items.length) {
+    list.innerHTML = `<div class="empty">这个场景下没搜到工作流。<br>
+      <span class="faint" style="font-size:12px;">换个关键词，或者去 <a href="/">工作流市场</a> 手动找个能用的。</span></div>`;
+    return;
+  }
+  list.innerHTML = state.items.map(w => {
+    const o = w.owner || {};
+    return `<div class="card" data-id="${esc(w.workflow_id)}">
+      <h3>${esc(w.title)}</h3>
+      <div class="desc">${esc(w.description || '无描述')}</div>
+      <div class="meta">
+        ${(w.tags || []).slice(0, 2).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+        <span class="faint" style="font-size:11px;">${esc(o.display_name || '')}</span>
+        <span class="price">¥${esc(w.quote_amount || '—')}</span>
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.card').forEach(el => {
+    el.onclick = () => openWorkflow(el.dataset.id, el);
+  });
+}
+
+async function openWorkflow(wid, cardEl) {
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c === cardEl));
+  const panel = $('#panel');
+  $('#layout').classList.add('with-panel');
+  panel.hidden = false;
+  panel.innerHTML = '<div class="empty">读取参数清单…</div>';
+  try {
+    const data = await api('/api/workflows/' + wid);
+    state.current = data.detail;
+    state.fields = data.fields || [];
+    renderPanel();
+  } catch (e) {
+    panel.innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+
+function closePanel() {
+  $('#panel').hidden = true;
+  $('#layout').classList.remove('with-panel');
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('on'));
+}
+
+function renderPanel() {
+  const d = state.current;
+  $('#panel').innerHTML = `
+    <div class="head">
+      <h2>${esc(d.title)}</h2>
+      <button class="close" onclick="closePanel()">×</button>
+    </div>
+    <div class="info">${esc(d.description || '无描述')}</div>
+    <div class="tagbar" style="margin-bottom:12px;">
+      ${(d.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+      <span class="badge warn">¥${esc(d.quote_amount || '—')} / 次</span>
+      ${d.may_incur_external_model_cost ? '<span class="badge err">可能产生第三方费用</span>' : ''}
+    </div>
+
+    <div class="section-title">参数 <span class="faint">共 ${state.fields.length} 项</span></div>
+    <div id="form">
+      ${state.fields.map(renderField).join('') || '<div class="empty">这个工作流没有可填参数</div>'}
+    </div>
+
+    <div class="row" style="margin-top:16px;">
+      <button class="btn primary" id="runBtn">开始处理</button>
+      <span class="faint" style="font-size:12px;">会真实扣费</span>
+    </div>
+    <div id="result"></div>
+  `;
+  bindFieldEvents();
+  $('#runBtn').onclick = submitRun;
+}
+
+function renderField(f) {
+  const def = f.default;
+  let control = '';
+  if (f.control === 'select') {
+    control = `<select class="select" data-name="${esc(f.name)}">
+      ${f.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(def) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+    </select>`;
+  } else if (f.kind === 'bool') {
+    control = `<label class="row" style="gap:6px;font-size:13px;">
+      <input type="checkbox" data-name="${esc(f.name)}" ${def ? 'checked' : ''}> 开启
+    </label>`;
+  } else if (f.kind === 'int' || f.kind === 'float') {
+    control = `<input class="input" type="number" step="${f.kind === 'int' ? 1 : 'any'}"
+      data-name="${esc(f.name)}" value="${esc(def ?? '')}">`;
+  } else if (f.kind === 'file') {
+    const mt = f.media_type || 'file';
+    const accept = mt === 'image' ? 'image/*' : (mt === 'video' ? 'video/*' : (mt === 'audio' ? 'audio/*' : ''));
+    control = `<div class="file-row">
+        <input type="file" data-file="${esc(f.name)}" data-media="${esc(mt)}" ${accept ? `accept="${accept}"` : ''}>
+        <span class="state" data-fileinfo="${esc(f.name)}">未选择</span>
+      </div>
+      <input type="hidden" data-name="${esc(f.name)}" value="">`;
+  } else {
+    const big = /文本|提示|描述|内容|prompt|text/i.test(f.label + ' ' + f.name);
+    const val = esc(def ?? '');
+    control = big
+      ? `<textarea class="textarea" data-name="${esc(f.name)}" rows="3">${val}</textarea>`
+      : `<input class="input" data-name="${esc(f.name)}" value="${val}">`;
+  }
+  return `<div class="field">
+    <label>${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}
+      <span class="fname">${esc(f.name)}</span></label>
+    ${control}
+    ${f.description ? `<div class="hint">${esc(f.description)}</div>` : ''}
+  </div>`;
+}
+
+function bindFieldEvents() {
+  document.querySelectorAll('[data-file]').forEach(inp => {
+    inp.onchange = async () => {
+      const file = inp.files[0];
+      if (!file) return;
+      const name = inp.dataset.file;
+      const info = document.querySelector(`[data-fileinfo="${name}"]`);
+      info.textContent = '上传中…';
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/api/stage', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || '上传失败');
+        document.querySelector(`input[data-name="${name}"]`).value = data.path;
+        info.textContent = `${data.name} · ${(data.size / 1024 / 1024).toFixed(1)}MB`;
+      } catch (e) {
+        info.textContent = '上传失败';
+        alert(e.message);
+      }
+    };
+  });
+}
+
+function collectValues() {
+  const values = {};
+  document.querySelectorAll('[data-name]').forEach(el => {
+    values[el.dataset.name] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  return values;
+}
+
+async function submitRun() {
+  const btn = $('#runBtn');
+  const box = $('#result');
+  btn.disabled = true;
+  box.innerHTML = '<div class="result">提交中…</div>';
+  try {
+    const data = await api(`/api/workflows/${state.current.workflow_id}/run`, {
+      method: 'POST',
+      body: JSON.stringify({ values: collectValues() }),
+    });
+    box.innerHTML = `<div class="result ok">已进队列，任务 <span class="mono">${esc(data.task_id)}</span></div>`;
+    pollTask(data.task_id, box);
+  } catch (e) {
+    box.innerHTML = `<div class="result err">${esc(e.message)}</div>`;
+    btn.disabled = false;
+  }
+}
+
+function pickUrls(outputs) {
+  const out = [];
+  const walk = v => {
+    if (!v) return;
+    if (typeof v === 'string') {
+      if (/^https?:\/\//i.test(v)) out.push(v);
+      return;
+    }
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(outputs || {});
+  return [...new Set(out)];
+}
+
+async function pollTask(tid, box) {
+  for (let i = 0; i < 240; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    try {
+      const t = await api('/api/tasks/' + tid);
+      if (t.status === 'succeeded') {
+        const urls = pickUrls(t.result?.outputs);
+        const imgs = urls.filter(u => /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u) || /image/i.test(u));
+        const show = imgs.length ? imgs : urls;
+        const grid = show.length
+          ? `<div class="shots">${show.map((u, i) => `
+              <div class="shot">
+                <a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="结果 ${i + 1}"
+                     onerror="this.style.display='none'"></a>
+                <div class="bar">
+                  <a href="${esc(u)}" target="_blank">看原图</a>
+                  <a href="${esc(u)}" download>下载</a>
+                </div>
+              </div>`).join('')}</div>`
+          : '';
+        box.innerHTML = `<div class="result ok">处理完成${t.cost ? ' · 花费 ¥' + esc(t.cost) : ''}
+          ${urls.length ? '' : '（没有拿到输出地址）'}</div>${grid}
+          ${urls.length ? `<div class="faint" style="font-size:11px;margin-top:8px;">
+            结果文件仍在平台服务器上，需要留档就点「下载」。任务记录在 <a href="/tasks">任务</a> 页。</div>` : ''}`;
+        $('#runBtn').disabled = false;
+        return;
+      }
+      if (t.status === 'failed' || t.status === 'dropped') {
+        box.innerHTML = `<div class="result err">失败：${esc(t.error || '未知')}</div>`;
+        $('#runBtn').disabled = false;
+        return;
+      }
+      box.innerHTML = `<div class="result">处理中… 状态 ${esc(t.result?.run_status || t.status)}</div>`;
+    } catch { /* 单次轮询失败忽略 */ }
+  }
+  $('#runBtn').disabled = false;
+}
+
+$('#searchBtn').onclick = () => {
+  state.keyword = $('#kw').value.trim();
+  state.tag = '';
+  state.scene = '';
+  renderScenes();
+  loadList();
+};
+$('#kw').onkeydown = e => { if (e.key === 'Enter') $('#searchBtn').click(); };
+$('#resetBtn').onclick = () => {
+  const s = SCENES[0];
+  state.scene = s.key; state.tag = s.tag; state.keyword = s.kw;
+  $('#kw').value = ''; renderScenes(); closePanel(); loadList();
+};
+
+checkHealth();
+renderScenes();
+loadList();
+</script>
+<script src="/static/version.js?v=1.0.0" defer></script>
+</body>
+</html>

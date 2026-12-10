@@ -22,7 +22,7 @@ import sys
 
 APP_NAME = "藕粉视频流水线"
 
-APP_VERSION = "1.0.15"
+APP_VERSION = "1.0.17"
 
 # build_exe.py 打包前会改成当天日期（YYYY-MM-DD）。
 # 它会留在文件里，所以源码模式下不能直接显示 —— 那是"上次打包那天"，

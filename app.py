@@ -275,6 +275,16 @@ def index():
     return _page("index.html")
 
 
+@app.get("/aipic")
+def aipic_page():
+    """AI 图像处理：照市场那套「选工作流 → 自动出表单 → 提交」，只是按图像场景收窄。
+
+    这里不另写一套提交逻辑 —— 复用 /api/workflows/{wid}/run 和 /api/tasks 轮询，
+    少一份会跑偏的副本。
+    """
+    return _page("aipic.html")
+
+
 @app.get("/storyboard")
 def storyboard_page():
     return _page("storyboard.html")
