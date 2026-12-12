@@ -128,9 +128,10 @@
   .ait .acts .lnk:hover { color: var(--accent); text-decoration: underline; }
   .ait .bar { flex-basis: 100%; height: 3px; border-radius: 2px; background: #e9e7e0; overflow: hidden; }
   .ait .bar > i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
-  .ai-chip { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; align-items: center;
-             gap: 7px; padding: 8px 13px; border-radius: 20px; background: var(--accent); color: #fff;
-             font-size: 12px; cursor: pointer; box-shadow: 0 6px 20px rgba(24,95,165,.28); }
+  .ai-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+             border-radius: 999px; background: var(--accent); color: #fff;
+             font-size: 11.5px; cursor: pointer; white-space: nowrap;
+             box-shadow: 0 2px 8px rgba(24,95,165,.22); }
   .ai-chip:hover { filter: brightness(1.06); }
   .ai-chip .e-spin { border-color: #fff; border-right-color: transparent; }
 
@@ -669,6 +670,7 @@
     <a href="/settings">设置</a>
   </nav>
   <div class="spacer"></div>
+  <span id="aiChipBox"></span>
   <span id="health" class="faint" style="font-size:12px;display:flex;align-items:center;gap:6px;">
     <span class="dot"></span><span>检查中</span>
   </span>
@@ -1550,6 +1552,14 @@ function aiChip() {
   return `<div class="ai-chip" id="aiChip" title="点一下跳到任务列表">
     <span class="e-spin"></span>AI 出画面${run.length > 1 ? ' ×' + run.length : ''}
     · ${esc(shot)} ${p}%</div>`;
+}
+
+// 这张小条固定在顶栏里，不再浮在右下角：右下角正好压着「AI 生成」按钮，
+// 生成时想点那张卡要先挪开它。顶栏是 sticky 的，滚到哪都在，也不挡内容。
+function renderAiChip() {
+  const box = $('#aiChipBox');
+  if (!box) return;
+  box.innerHTML = aiChip();
 }
 
 // 本地状态 → 中文；平台侧 run_status 只用来区分排队/生成
@@ -3373,10 +3383,9 @@ function renderMain() {
         <tbody>${rows || '<tr><td colspan="5"><div class="empty">这个工程还没有分段：点上面的「拆段 / 改文案」把稿子切一下</div></td></tr>'}</tbody>
       </table>
     </div>
-
-    ${aiChip()}
   `;
 
+  renderAiChip();
   const sy = window.scrollY;
   bindMain();
   updateEmoSum();

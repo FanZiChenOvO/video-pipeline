@@ -18,6 +18,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import uuid
 import zipfile
 from contextlib import asynccontextmanager
@@ -174,6 +175,7 @@ async def lifespan(_: FastAPI):
     log_event("app", f"启动 {version.full_text()}"
                      f"{'（打包版）' if is_frozen() else '（源码模式）'}")
     store.init_db()
+    store.keep_warm()          # 常驻一条连接，别让 -wal/-shm 被反复删建
     UPLOADS.mkdir(parents=True, exist_ok=True)
     CHARS_DIR.mkdir(parents=True, exist_ok=True)
     MATERIAL_DIR.mkdir(parents=True, exist_ok=True)
@@ -6345,7 +6347,9 @@ def _cut_worker() -> None:
                     log_event("autocut", f"{cid} → {info['path']} ({info.get('size', 0)}B)")
                     break
         except Exception as e:                      # 切坏了不影响入库，面板会显示「未切好」
-            log_event("autocut", f"{cid} 切片失败：{e}")
+            tb = traceback.format_exc().strip().splitlines()
+            log_event("autocut", f"{cid} 切片失败：{e} | "
+                                 + " ← ".join(x.strip() for x in tb[-4:-1]))
         finally:
             with _CUT_LOCK:
                 _CUT_SEEN.discard(cid)

@@ -224,20 +224,82 @@ def now() -> str:
 
 
 class _Conn(sqlite3.Connection):
-    """with 块退出时连连接一起关掉。
+    """`with _conn() as c` 是「一次事务」，退出时提交/回滚并关闭连接。
 
-    sqlite3 的 `with conn` 只管事务（成功 commit、失败 rollback），**不关连接**。
-    以前 80 多个调用点全是 `with _conn() as c`，等于每调一次 store 就新建一个
-    连接、靠 GC 慢慢回收：5 条 worker 消费线加上前端 3 秒轮询，句柄只增不减，
-    WAL 也一直 checkpoint 不掉（曾经涨到比主库还大）。
-    这里重写 __exit__，进出都正常，退出时顺手 close，调用点不用改。
+    两件事一起做：
+
+    1. **退出即关连接**。sqlite3 的 `with conn` 只管事务，**不关连接**；以前 80 多个
+       调用点每调一次 store 就漏一个句柄，WAL 一直 checkpoint 不掉（曾涨到比主库还大）。
+    2. **事务一律 BEGIN IMMEDIATE**，不再让 Python 用默认的 DEFERRED 懒开事务。
+       WAL 下 DEFERRED 事务先取读快照，等到第一条写语句才升级成写事务；这时如果
+       别的线程已经往 WAL 里写过，升级拿不到一致快照，SQLite 报的是
+       `attempt to write a readonly database`（SQLITE_READONLY，不是 busy），
+       busy_timeout 根本不会重试 —— 启动补切片几十个线程和后端任务一起写的时候
+       就偶发任务直接失败。开事务时就把写锁拿到手，抢不到会按 busy_timeout 排队。
     """
+
+    def __init__(self, *args, **kwargs):
+        kwargs["isolation_level"] = None      # 事务由下面的 __enter__ 显式开
+        super().__init__(*args, **kwargs)
+        self._in_tx = False
+
+    def __enter__(self):
+        if not self._in_tx:
+            # READONLY 有时是「另一份程序刚关掉最后一个连接、把 -wal/-shm 顺手删了」
+            # 这类瞬时状态：SQLite 下次打开会重建，重试一两次就正常。真拿到
+            # database is locked 说明有人在长事务里，不重试，直接抛给调用方。
+            for attempt in range(3):
+                try:
+                    super().execute("BEGIN IMMEDIATE")
+                    self._in_tx = True
+                    return self
+                except sqlite3.OperationalError as e:
+                    if "readonly" not in str(e) or attempt == 2:
+                        self.close()
+                        raise
+                    time.sleep(0.05 * (attempt + 1))
+        return self
 
     def __exit__(self, exc_type, exc, tb):
         try:
-            return super().__exit__(exc_type, exc, tb)
+            super().execute("ROLLBACK" if exc_type else "COMMIT")
+        except sqlite3.OperationalError:
+            pass                              # executescript 会先提交，可能已经没有事务
         finally:
+            self._in_tx = False
             self.close()
+        return False
+
+    def executescript(self, sql_script):
+        # executescript 内部先 COMMIT 再跑脚本，跑完我们的事务就没了；
+        # 补一个回去，让 init_db 里脚本之后的 ALTER 仍然在同一笔事务里。
+        out = super().executescript(sql_script)
+        if self._in_tx:
+            super().execute("BEGIN IMMEDIATE")
+        return out
+
+
+_KEEPER: sqlite3.Connection | None = None
+
+
+def keep_warm() -> None:
+    """留一条常驻连接占着库，别让「最后一个连接关闭」把 -wal/-shm 删掉。
+
+    库里全是短连接（一次 store 调用一个），只要某瞬间全关完，SQLite 就会删掉
+    -wal/-shm；另一个进程正持着连接做写的时候，下一次 BEGIN IMMEDIATE 会撞上
+    ``attempt to write a readonly database``。进程里常驻一条，就不会走到那一步。
+    """
+    global _KEEPER
+    if _KEEPER is not None:
+        return
+    try:
+        k = sqlite3.connect(DB_PATH, timeout=15, isolation_level=None)
+        k.row_factory = sqlite3.Row
+        k.execute("PRAGMA busy_timeout=8000")
+        k.execute("SELECT 1").fetchall()          # 真打开一次，别等懒加载
+        _KEEPER = k
+    except sqlite3.Error:
+        _KEEPER = None
 
 
 def _conn() -> sqlite3.Connection:
