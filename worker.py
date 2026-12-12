@@ -329,6 +329,9 @@ def apply_segment_result(sid: str, idx: int, audio_rel: str, duration: float) ->
             return
         segs[idx]["file"] = audio_rel
         segs[idx]["duration"] = duration
+        # 重新配音写回的是同一个文件名（seg07.flac），URL 不变的话浏览器、
+        # 页面里常驻的 <audio> 都会继续用之前那份。打一个版本号，前端拼进 query。
+        segs[idx]["audio_ver"] = int(time.time() * 1000)
         # 这段是自己单独重配的，不再是「整篇切出来的那一段」，
         # 旧的切点可信度、入出点留着会一直提示「建议复核」，也调不回整篇，清掉
         segs[idx].pop("cut_conf", None)
@@ -927,6 +930,14 @@ class Worker:
             return
 
         dur = chenyu.audio_duration(out_path)
+        # 重配写的是同名文件，出了问题只能靠这条日志判断到底换没换：
+        # 大小/时长/写入时间三者都变，说明磁盘上确实已经是新的一条。
+        try:
+            st = out_path.stat()
+            _log("tts", f"{sid} 第 {idx + 1} 段配音落盘 {out_path.name} "
+                        f"{st.st_size} 字节 {dur:.2f} 秒 写于 {time.strftime('%H:%M:%S', time.localtime(st.st_mtime))}")
+        except OSError:
+            pass
         store.update_task(
             tid, status="succeeded", cost=str(info.get("final_amount") or ""),
             progress=100, phase="succeeded",

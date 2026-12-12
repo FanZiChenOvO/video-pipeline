@@ -223,6 +223,23 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="素材与配音流水线", lifespan=lifespan)
+
+
+class _NoCacheStatic(StaticFiles):
+    """同名文件会被原地覆盖的静态目录用这个挂。
+
+    重新配一段音频、重切一个片段、重跑一次镜头，落盘路径都不变。浏览器对
+    没有 Cache-Control 的响应会按 Last-Modified 猜一个新鲜期（通常 10% 存活
+    时长），猜中的那段时间内根本不来问 —— 表现就是「重新配了，听的还是上一条」。
+    这里统一加 no-cache：本地服务，回一次 304 的成本可以忽略，换来一定拿新的。
+    """
+
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        resp.headers["cache-control"] = "no-cache"
+        return resp
+
+
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 # 生成的音频/素材要能被浏览器直接取到，否则前端只能给个 404 链接
 DATA_DIR = ROOT / "data"
@@ -231,13 +248,13 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 THUMB_DIR = DATA_DIR / "thumbs" / "char"
 THUMB_W_GRID = 420     # 列表卡片 212px 宽，按 2 倍图给
 THUMB_W_MODAL = 200    # 弹窗里 84px 的格子，2 倍多一点
-app.mount("/media", StaticFiles(directory=DATA_DIR), name="media")
+app.mount("/media", _NoCacheStatic(directory=DATA_DIR), name="media")
 # 素材库单独挂：原片要能拖动进度条预览，StaticFiles 支持 Range
 MATERIAL_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/library-files", StaticFiles(directory=MATERIAL_DIR), name="library-files")
+app.mount("/library-files", _NoCacheStatic(directory=MATERIAL_DIR), name="library-files")
 # ai库 单独挂：两个库的根不同，URL 也不能混（否则 /library-files 下根本找不到文件）
 AI_LIB_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/ai-files", StaticFiles(directory=AI_LIB_DIR), name="ai-files")
+app.mount("/ai-files", _NoCacheStatic(directory=AI_LIB_DIR), name="ai-files")
 
 
 # ---------------------------------------------------------------- 退出
@@ -7030,7 +7047,8 @@ def download_seg_audio(sid: str, no: int, fmt: str = "", probe: int = 0):
     name = f"{no:02d}_{stem}{ext}"
     if not probe:                      # 前端的 1 字节探测不当成一次下载记日志
         log_event("download", f"{sid} 下载第 {no} 段音频 → {name}")
-    return FileResponse(src, filename=name, media_type="application/octet-stream")
+    return FileResponse(src, filename=name, media_type="application/octet-stream",
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/projects/{sid}/full-audio/download")
@@ -7053,7 +7071,8 @@ def download_full_audio(sid: str, probe: int = 0):
     name = f"{title}_整篇配音{src.suffix or '.flac'}"
     if not probe:
         log_event("download", f"{sid} 下载整篇音频 → {name}")
-    return FileResponse(src, filename=name, media_type="application/octet-stream")
+    return FileResponse(src, filename=name, media_type="application/octet-stream",
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/projects/{sid}/export-ai")

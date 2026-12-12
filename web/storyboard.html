@@ -3149,7 +3149,7 @@ function playSegAudio(seg, i) {
   const box = $('#listenDock');
   const au = $('#ldAudio');
   if (!box || !au || !seg?.file) return;
-  const url = mediaUrl(seg.file);
+  const url = mediaUrl(seg.file) + (seg.audio_ver ? `?v=${encodeURIComponent(seg.audio_ver)}` : '');
   box.hidden = false;
   const dur = Number(seg.duration) || 0;
   $('#ldTitle').textContent = `试听 seg${String(i + 1).padStart(2, '0')}${dur ? ' · ' + fmt(dur) : ''}`;
