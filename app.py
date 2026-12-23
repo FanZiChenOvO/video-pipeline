@@ -1894,10 +1894,17 @@ def split_segment(sid: str, idx: int, body: dict = Body(...)):
 
     seg = segs[idx]
     kind = str(seg.get("kind") or "vo")
+    # 候选架不跟着每个孩子复制一份：拆开以后文案都变了，旧的那些只算历史，
+    # 统一挂在第一个孩子上，其余孩子自己按切点长出新的一条。
+    shelf = list(seg.get("takes") or [])
+    cur = worker.current_take(seg)
+    if cur:
+        shelf.insert(0, cur)
     keep = {k: v for k, v in seg.items()
             if k not in ("text", "duration", "file", "start", "end", "dur_plan",
                          "time_source", "ai_videos", "uids", "idx", "visual",
-                         "src_span", "cut_conf", "est_duration")}
+                         "src_span", "cut_conf", "est_duration",
+                         "takes", "audio_src", "audio_task", "audio_sig", "own_audio")}
     parts = []
     for k, t in enumerate(texts):
         p = dict(keep)
@@ -1937,6 +1944,8 @@ def split_segment(sid: str, idx: int, body: dict = Body(...)):
         for p in parts:
             if not p.get("file"):
                 p["needs_revoice"] = True
+    if shelf:
+        parts[0]["takes"] = shelf[:worker.TAKES_MAX]
 
     segs[idx:idx + 1] = parts
     _renumber(doc)
@@ -2007,9 +2016,14 @@ def _inherit_split_audio(sid: str, doc: dict, seg: dict, parts: list[dict],
         p["file"] = worker.rel(dest)
         p["duration"] = round(dur, 3)
         p["est_duration"] = p["duration"]
+        p["audio_src"] = "full" if span_mode else "tts"
+        p["audio_task"] = ""
+        p["audio_sig"] = worker.text_sig(p.get("text") or "")
         if span_mode:
             p["src_span"] = [round(s0, 3), round(s1, 3)]
             p["cut_conf"] = "soft"             # 按字数分的，边界不一定落在停顿上
+        else:
+            p["own_audio"] = True
         done += 1
     return done
 
@@ -2081,6 +2095,15 @@ def merge_segment_prev(sid: str, idx: int):
             except Exception:  # noqa: BLE001 拼不上就让用户重配，别硬来
                 merged_file = ""
 
+    # 两边的候选先收进架里再动文字：文字一改，旧配音就只作参考（前端标「文案已改」），
+    # 但文件不能丢——万一合错了，拆回去还能切回原来那条。
+    shelf: list[dict] = []
+    for side in (a, b):
+        cur = worker.current_take(side)
+        if cur:
+            shelf.append(cur)
+        shelf.extend(list(side.get("takes") or []))
+
     a["text"] = _no_ellipsis(str(a.get("text") or "") + str(b.get("text") or ""))
     chars = _plain_chars(a["text"])
     a["est_duration"] = round(chars / SPEECH_CHARS_PER_SEC, 2) if chars else 0
@@ -2089,18 +2112,27 @@ def merge_segment_prev(sid: str, idx: int):
         a["duration"] = round(merged_dur or 0, 3)
         a["est_duration"] = a["duration"]
         a.pop("needs_revoice", None)
+        a["audio_src"] = "merged"
+        a["audio_task"] = ""
+        a["audio_sig"] = worker.seg_sig(a)
+        worker.bump_audio_ver(a)
         if merged_span:
             a["src_span"] = merged_span
             a["cut_conf"] = "manual"
+            a["audio_src"] = "full"
+            a.pop("own_audio", None)
         else:
             a.pop("src_span", None)
             a.pop("cut_conf", None)
+            a["own_audio"] = True
     else:
         a["file"] = ""
         a["duration"] = 0
         a["needs_revoice"] = True
-        a.pop("src_span", None)
-        a.pop("cut_conf", None)
+        for k in ("src_span", "cut_conf", "audio_src", "audio_task", "audio_sig", "own_audio"):
+            a.pop(k, None)
+    for t in shelf:
+        worker.push_take(a, t)
     if ka != "vo":
         a["dur_plan"] = round(float(a.get("dur_plan") or 0) + float(b.get("dur_plan") or 0), 1)
         a["time_source"] = a.get("time_source") or ("asset" if ka == "dialog" else "fixed")
@@ -2266,89 +2298,6 @@ def _full_task_of(sid: str) -> tuple[str, dict]:
     return t["result"]["audio"], (t.get("payload") or {})
 
 
-def _claim_missing_spans(sid: str, doc: dict, total: float) -> int:
-    """给「声音被弄丢了、但整篇音频还在」的段按字数估一版入出点，顺便切出音频。
-
-    命中条件：口播段 + 没有 src_span + 不要求重配。
-    有音频文件但没有 span 的段也要补（只补位置，不重切文件）——整篇的第一段
-    经常是这种：声音在、位置没记，切点面板只认有 span 的段，于是整段被跳过，
-    面板从 7 行变 6 行、段号整体前移一位，用户看到的就是「第 6 段对不上」。
-    只剩空隙时才补（前后已知 span 之间的空当），紧贴着的段落不会被瞎安排。
-    估出来的边界标 cut_conf='soft'，面板上会提示「切点存疑」，挪一下就是真的了。
-    """
-    audio = doc.get("audio") or {}
-    segs = audio.get("segments") or []
-    rel_src = str(audio.get("src_audio") or "")
-    src = (ROOT / rel_src) if rel_src else None
-    if not src or not src.is_file() or total <= 0:
-        return 0
-
-    vo = [i for i, s in enumerate(segs) if worker.seg_kind(s) == "vo"]
-    needs = [i for i in vo
-             if not _span_of(segs[i]) and not segs[i].get("needs_revoice")]
-    if not needs:
-        return 0
-
-    stamp = int(time.time() * 1000) % 1000000
-    done = 0
-    k = 0
-    while k < len(needs):
-        run = [needs[k]]
-        while k + 1 < len(needs) and needs[k + 1] == needs[k] + 1:
-            k += 1
-            run.append(needs[k])
-        k += 1
-
-        # 前一个已知出点 → 后一个已知入点，就是这几段该占的时间
-        prev_end = 0.0
-        for j in reversed([x for x in vo if x < run[0]]):
-            sp = _span_of(segs[j])
-            if sp:
-                prev_end = sp[1]
-                break
-        next_start = total
-        for j in [x for x in vo if x > run[-1]]:
-            sp = _span_of(segs[j])
-            if sp:
-                next_start = sp[0]
-                break
-        if next_start - prev_end < 0.3:
-            continue
-
-        chars = [_plain_chars(str(segs[i].get("text") or "")) or 1 for i in run]
-        tot = sum(chars)
-        edges, acc = [prev_end], 0.0
-        for ch in chars:
-            acc += ch
-            edges.append(prev_end + (next_start - prev_end) * acc / tot)
-        edges[-1] = next_start
-
-        for n, i in enumerate(run):
-            s0, s1 = edges[n], edges[n + 1]
-            if s1 - s0 < 0.15:
-                continue
-            segs[i]["src_span"] = [round(s0, 3), round(s1, 3)]
-            segs[i]["cut_conf"] = "soft"
-            if float(segs[i].get("duration") or 0) > 0:
-                # 这段本来就有自己的音频（整篇第一段最常见）：只补它在全片里的位置，
-                # 别重切。重切等于把它现成的声音换掉，旧文件还会留在磁盘上。
-                done += 1
-                continue
-            dest = worker.AUDIO_DIR / str(sid) / f"seg{i + 1:02d}_r{stamp}{n}.flac"
-            try:
-                media.cut(src, s0, s1, dest)
-            except Exception:  # noqa: BLE001 切不出来就还是空着
-                segs[i].pop("src_span", None)   # 别留一个指向空音频的位置
-                segs[i].pop("cut_conf", None)
-                continue
-            dur = media.probed_duration(dest) or round(s1 - s0, 3)
-            segs[i]["file"] = worker.rel(dest)
-            segs[i]["duration"] = round(dur, 3)
-            segs[i]["est_duration"] = segs[i]["duration"]
-            done += 1
-    return done
-
-
 @app.get("/api/storyboards/{sid}/cuts")
 def get_cuts(sid: str):
     """切点面板要的数据：每段自己的入点/出点 + 整篇音频 + 静音块。
@@ -2371,16 +2320,16 @@ def get_cuts(sid: str):
 
     total = float(audio.get("src_duration") or 0) or         (media.probed_duration(src) or chenyu.audio_duration(src))
 
-    # 合并/拆分弄丢声音的段，在这儿顺手认领回来：整篇音频还在，按字数估一版入出点，
-    # 不然面板里连这几段都没有，用户只能整段重配。
-    claimed = _claim_missing_spans(sid, doc, total)
-    if claimed:
-        store.save_storyboard(doc)
-        segs = (doc.get("audio") or {}).get("segments") or []
+    # 面板只列「位置确实来自这条整篇音频」的段。以前这里会给没位置的段按字数猜
+    # 一个入出点（_claim_missing_spans），猜出来的位置落在面板里、还能被整批重切，
+    # 于是单独重配的段被旧录音盖掉过。现在不猜了：没位置就是没位置，
+    # 那一段在配音表里显示「单独配音」，要动它请用弃用/重配。
 
     items = []
     for i, sp in _mapped_spans(doc):
         s = segs[i]
+        if s.get("own_audio"):
+            continue          # 声音不在整篇里，切点对它没意义
         conf = str(s.get("cut_conf") or "")
         items.append({
             "idx": i,
@@ -2400,9 +2349,16 @@ def get_cuts(sid: str):
     except Exception:  # noqa: BLE001 静音块只是辅助显示，取不到不影响调切点
         gaps = []
 
-    return {"audio": rel_src, "audio_url": _media_url(rel_src),
-            "duration": round(total, 3), "gaps": gaps, "items": items,
-            "claimed": claimed}
+    # 整篇音频也是「同名覆盖」：重新整篇生成后还是 full.flac，面板直接 new Audio()
+    # 会把浏览器里那份旧的拉出来播。带上文件时间，换过就是新地址。
+    try:
+        src_ver = int(src.stat().st_mtime * 1000)
+    except OSError:
+        src_ver = 0
+    src_url = _media_url(rel_src) + (f"?v={src_ver}" if src_ver else "")
+
+    return {"audio": rel_src, "audio_url": src_url,
+            "duration": round(total, 3), "gaps": gaps, "items": items}
 
 
 @app.get("/api/storyboards/{sid}/cuts/wave")
@@ -2465,22 +2421,40 @@ def get_cut_wave(sid: str, index: int = 0,
             "from": a, "to": b, "w0": w0, "w1": w1}
 
 
-def _apply_span(sid: str, doc: dict, idx: int, a: float, b: float, src: Path) -> dict:
-    """把 [a, b] 切出来当第 idx 段的配音，并把入/出点记到这一段身上。"""
+def _apply_span(sid: str, doc: dict, idx: int, a: float, b: float, src: Path,
+                tag: str = "") -> dict:
+    """把 [a, b] 切出来当第 idx 段的配音，并把入/出点记到这一段身上。
+
+    切出来的文件带时间戳，不覆盖同名文件：换下来的那条要留在候选架上，
+    文件被覆盖了「切回上一版」就成了空话。
+    """
     segs = (doc.get("audio") or {}).get("segments") or []
     if not (0 <= idx < len(segs)):
         raise HTTPException(404, "没有这一段")
-    dest = worker.AUDIO_DIR / str(sid) / f"seg{idx + 1:02d}.flac"
+    seg = segs[idx]
+    stamp = int(time.time() * 1000) % 10 ** 8
+    dest = worker.AUDIO_DIR / str(sid) / f"seg{idx + 1:02d}_c{stamp}{tag}.flac"
     try:
         media.cut(src, a, b, dest)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, f"切这一段失败：{e}") from e
     dur = media.probed_duration(dest) or round(b - a, 3)
-    seg = segs[idx]
+    # 现在这条先上架（可能来自整篇、也可能是单独配的），再换成新切的一截
+    cur = worker.current_take(seg)
+    if cur:
+        worker.push_take(seg, cur)
     seg["file"] = worker.rel(dest)
     seg["duration"] = round(dur, 3)
     seg["src_span"] = [round(a, 3), round(b, 3)]
     seg["cut_conf"] = "manual"
+    seg["audio_src"] = "full"
+    seg["audio_task"] = ""
+    seg["audio_sig"] = worker.seg_sig(seg)
+    seg["est_duration"] = seg["duration"]
+    seg.pop("needs_revoice", None)
+    # 文件名虽然变了，页面里那条常驻 <audio> 还是按 URL 认资源，版本号一并换掉
+    worker.bump_audio_ver(seg)
+    seg.pop("own_audio", None)
     return {"segment": idx, "audio": worker.rel(dest), "duration": round(dur, 3),
             "from": round(a, 3), "to": round(b, 3)}
 
@@ -2526,57 +2500,80 @@ def apply_one_cut(sid: str, body: dict = Body(...)):
     return {"ok": True, **out}
 
 
-@app.post("/api/storyboards/{sid}/cuts")
-def set_cuts(sid: str, body: dict = Body(...)):
-    """按每段现在的入点/出点，把所有段重切一遍。不重新生成，不花钱。"""
+@app.post("/api/storyboards/{sid}/audio/discard")
+def discard_segment_audio_api(sid: str, body: dict = Body(...)):
+    """弃用这一段现在用的声音：它退回候选架，这一段变回「待配音」。
+
+    以前只能靠「整篇重切」把不满意的段落掉，那一刀砍的是所有段，
+    重新配过的那几条也跟着被旧录音覆盖。现在一次只弃用一段，别的段不碰。
+    """
+    sb = store.get_storyboard(sid)
+    if not sb:
+        raise HTTPException(404, "工程不存在")
+    try:
+        idx = int(body.get("index"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "要传 index")
+    try:
+        cur = worker.discard_segment_audio(sid, idx)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    log_event("audio-discard", f"{sid} 第 {idx + 1} 段弃用 {cur.get('file', '')}"
+                               f"（{cur.get('duration', 0)}s，已进候选架）")
+    return {"ok": True, "discarded": cur}
+
+
+@app.post("/api/storyboards/{sid}/audio/use")
+def use_segment_take_api(sid: str, body: dict = Body(...)):
+    """从候选架里挑一条当这一段的声音。当前那条自动上架，能再换回来。"""
     sb = store.get_storyboard(sid)
     if not sb:
         raise HTTPException(404, "工程不存在")
     doc = _doc_for_edit(sid, sb)
     segs = (doc.get("audio") or {}).get("segments") or []
-    spans = body.get("spans")
-    if not isinstance(spans, list) or not spans:
-        raise HTTPException(400, "要传每段的入点/出点：spans=[{index,from,to}]")
-    rel_src, _payload = _resolve_full_audio(sid, doc)
-    if not rel_src:
-        raise HTTPException(400, "这个工程还没有整篇生成的音频")
-    src = ROOT / rel_src
-    if not src.exists():
-        raise HTTPException(404, f"整篇音频不在了：{rel_src}")
-    total = float((doc.get("audio") or {}).get("src_duration") or 0) or media.probed_duration(src)
+    try:
+        idx = int(body.get("index"))
+        k = int(body.get("take"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "要传 index / take")
+    if not (0 <= idx < len(segs)):
+        raise HTTPException(404, "没有这一段")
+    takes = segs[idx].get("takes") or []
+    if not (0 <= k < len(takes)):
+        raise HTTPException(404, "没有这条候选")
+    take = takes[k]
+    # 文案改过的旧录音只作参考：硬要采用得前端二次确认（force）
+    sig = str(take.get("sig") or "")
+    if sig and sig != worker.seg_sig(segs[idx]) and not (body or {}).get("force"):
+        raise HTTPException(400, "这条配音录的是改之前的文案，可能对不上；"
+                                 "确认要用就带上 force=true")
+    try:
+        out = worker.use_segment_take(sid, idx, k)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    log_event("audio-use", f"{sid} 第 {idx + 1} 段改用候选 {out.get('file', '')}"
+                           f"（{out.get('duration', 0)}s）")
+    return {"ok": True, **out}
 
-    done, skipped = [], []
-    for it in spans:
-        try:
-            idx = int(it.get("index"))
-            a = float(it.get("from"))
-            b = float(it.get("to"))
-        except (TypeError, ValueError, AttributeError):
-            skipped.append("参数不对")
-            continue
-        if not (0 <= idx < len(segs)):
-            skipped.append(f"第 {idx + 1} 段不存在")
-            continue
-        if b - a < 0.2:
-            skipped.append(f"第 {idx + 1} 段不足 0.2 秒")
-            continue
-        if a < 0 or (total and b > total + 0.05):
-            skipped.append(f"第 {idx + 1} 段入出点超出音频")
-            continue
-        done.append(_apply_span(sid, doc, idx, a, b, src))
 
-    if not done:
-        raise HTTPException(400, "一个都没切成功：" + "；".join(skipped[:4]))
-    audio = doc.setdefault("audio", {})
-    audio["src_audio"] = rel_src
-    if total:
-        audio["src_duration"] = round(float(total), 3)
-    worker.recompute_timeline(doc)
-    voiced = [s for s in segs if worker.seg_kind(s) == "vo"]
-    filled = bool(voiced) and all((s.get("duration") or 0) > 0 for s in voiced)
-    store.save_storyboard(doc, status="voiced" if filled else "voicing")
-    log_event("cut-apply", f"{sid} 重切 {len(done)} 段（跳过 {len(skipped)}）")
-    return {"parts": done, "count": len(done), "skipped": skipped}
+@app.post("/api/storyboards/{sid}/audio/take-drop")
+def drop_segment_take_api(sid: str, body: dict = Body(...)):
+    """删掉候选架里的一条（音频文件一起删，不可恢复）。"""
+    sb = store.get_storyboard(sid)
+    if not sb:
+        raise HTTPException(404, "工程不存在")
+    try:
+        idx = int(body.get("index"))
+        k = int(body.get("take"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "要传 index / take")
+    try:
+        out = worker.drop_segment_take(sid, idx, k)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    log_event("audio-take-drop", f"{sid} 第 {idx + 1} 段删掉候选 "
+                                 f"{(out.get('dropped') or {}).get('file', '')}")
+    return {"ok": True, **out}
 
 
 @app.post("/api/storyboards/{sid}/resplit")
@@ -2596,16 +2593,22 @@ def resplit_storyboard(sid: str, body: dict = Body(default={})):
     src = ROOT / rel_src
     if not src.exists():
         raise HTTPException(404, f"整篇音频文件不在了：{src}")
-    # 整篇重切：所有口播段按顺序重新分，不管它现在挂没挂入出点
+    # 整篇重切：所有口播段按顺序重新分，不管它现在挂没挂入出点。
+    # 但「单独配的」段不参与——它们的声音根本不在这一版整篇音频里，
+    # 一起切就等于把重配的稿子换回旧录音。
     segs = (doc.get("audio") or {}).get("segments") or []
-    idxs = [i for i, s in enumerate(segs) if worker.seg_kind(s) == "vo"]
+    idxs = [i for i, s in enumerate(segs)
+            if worker.seg_kind(s) == "vo" and not s.get("own_audio")]
     if not idxs:
-        raise HTTPException(400, "这个工程没有口播段")
+        raise HTTPException(400, "这个工程没有可用的口播段（剩下的都是单独配的）")
     payload = {"segments_idx": idxs,
                "segments_texts": [str(segs[i].get("text") or "") for i in idxs]}
     keep = bool((body or {}).get("keep_cuts"))
     # 沿用现有切点 = 拿每段的出点当边界（入点由上一段的出点决定，切不了两套）
-    old = [sp[1] for _i, sp in _mapped_spans(doc)]
+    in_idxs = set(idxs)
+    old = [sp[1] for i, sp in _mapped_spans(doc) if i in in_idxs]
+    if keep and len(old) != len(idxs):
+        keep = False        # 有段没切点，沿用的边界和段对不上，宁可重估
     try:
         parts = worker.split_full_audio(sid, src, payload,
                                         cuts=[float(c) for c in old] if keep and old else None)
@@ -2621,6 +2624,10 @@ def storyboard_detail(sid: str):
         raise HTTPException(404, "分镜不存在")
     if _prepare_doc(sid, sb["doc"]):     # 补段 uid / 老工程的 AI 片子收回段里
         store.save_storyboard(sb["doc"])
+    # 文案指纹给前端比对候选架：候选的 sig 和这里不一样，说明录的是老文案
+    for s in ((sb["doc"].get("audio") or {}).get("segments") or []):
+        if isinstance(s, dict):
+            s["text_sig"] = worker.text_sig(s.get("text") or "")
     rel_src, _p = _resolve_full_audio(sid, sb["doc"])
     sb["has_full_audio"] = bool(rel_src)
     sb["project_dir"] = str(store.project_dir(sid, (sb["doc"].get("meta") or {}).get("title") or ""))
@@ -7010,7 +7017,7 @@ def export_audio(sid: str):
 
 
 @app.get("/api/projects/{sid}/audio/{no}/download")
-def download_seg_audio(sid: str, no: int, fmt: str = "", probe: int = 0):
+def download_seg_audio(sid: str, no: int, fmt: str = "", probe: int = 0, take: int = -1):
     """单独下载某一段配音（附件形式，浏览器必落盘）。
 
     为什么不直接在 /media/... 上挂 `<a download>`：静态挂载的响应没有
@@ -7019,6 +7026,8 @@ def download_seg_audio(sid: str, no: int, fmt: str = "", probe: int = 0):
     并把文件名起成「03_这一段的前几个字.flac」，下下来直接能对上第几段。
 
     fmt=m4a 时优先给「导出音频」里已经转好的那份（剪映认 m4a），没有就回原始 flac。
+    take>=0 时给候选架上的第 take 条（界面上每条候选自己一个「下载」），
+    不带 take 就是当前采用的那条。
     """
     sb = store.get_storyboard(sid)
     if not sb:
@@ -7030,6 +7039,20 @@ def download_seg_audio(sid: str, no: int, fmt: str = "", probe: int = 0):
         raise HTTPException(404, f"这个工程没有第 {no} 段")
     seg = segs[idx]
     stem = _safe_name((seg.get("text") or "").strip()[:12], "片段")
+
+    if take >= 0:
+        # 候选架上的一条：文件各存各的（segNN_c<序号>.flac），直接给它那份
+        takes = seg.get("takes") or []
+        if not (0 <= take < len(takes)):
+            raise HTTPException(404, f"第 {no} 段没有第 {take + 1} 条候选")
+        p = ROOT / str(takes[take].get("file") or "")
+        if not p.is_file():
+            raise HTTPException(404, "这条候选的文件不在了")
+        name = f"{no:02d}_{stem}_候选{take + 1}{p.suffix or '.flac'}"
+        if not probe:
+            log_event("download", f"{sid} 下载第 {no} 段候选 {take + 1} → {name}")
+        return FileResponse(p, filename=name, media_type="application/octet-stream",
+                            headers={"Cache-Control": "no-store"})
 
     src: Path | None = None
     ext = ""

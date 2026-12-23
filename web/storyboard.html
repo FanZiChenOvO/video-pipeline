@@ -114,6 +114,7 @@
          display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ait.run { border-color: #cfe0ef; background: #f7fbfe; }
   .ait.err { border-color: #f0d3d3; background: #fefafa; }
+  .ait.cur { border-color: #d9e4d1; background: #f8fbf4; }
   .ait .who { font-weight: 500; font-size: 12.5px; white-space: nowrap; }
   .ait .wf { color: var(--muted); font-size: 11.5px; max-width: 210px; overflow: hidden;
              text-overflow: ellipsis; white-space: nowrap; }
@@ -139,8 +140,8 @@
   table.segs tr.airow > td { padding: 0 10px 10px; border-bottom: 1px solid #f2f1ec; }
   table.segs tr.airow:hover > td { background: transparent; }
   table.segs tr.airow.mini > td { padding-bottom: 7px; }
-  .aibox { border: 1px solid var(--line); border-radius: 9px; background: #fbfbf9;
-           padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .aibox { border: 1px solid var(--line); border-left: 3px solid #d8c9a8; border-radius: 9px;
+           background: #fbfaf6; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
   .aibox .hd { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--faint); }
   .aibox .hd b { color: var(--text); font-weight: 500; font-size: 12px; }
   .aibox .hd .btn { margin-left: auto; }
@@ -163,6 +164,25 @@
   .aimini .btn { color: var(--muted); }
   .aibox .ait { background: #fff; padding: 5px 8px; }
   .aibox .faint-line { font-size: 11.5px; color: var(--faint); }
+
+  /* 配音候选和 AI 画面原来底色一模一样，扫一眼分不清哪块是声音哪块是视频。
+     配音这块统一走淡蓝，AI 画面保持暖灰；候选行、当前采用行各自压一层白底。 */
+  .aibox.takes { border-color: #cfe0ef; border-left: 3px solid #2f7cc4; background: #f1f7fd; }
+  .aibox.takes .hd { color: #5c7fa3; }
+  .aibox.takes .hd b { color: #174f86; }
+  .aibox.takes .ait { background: #fff; border-color: #d6e4f2; }
+  .aibox.takes .ait.cur { background: #e9f4fd; border-color: #a9cdea; }
+  .aibox.takes .ait.run { background: #f4faff; border-color: #cfe0ef; }
+  .aibox.takes .ait.err { background: #fefafa; border-color: #f0d3d3; }
+  .aibox.takes .faint-line { color: #6a86a3; }
+
+  /* 整篇文案：摊开就是一条连着一条，复制不用一段一段拼 */
+  .fulltext { padding: 9px 12px 10px; border-bottom: 1px solid var(--line); background: #fcfcfa; }
+  .fulltext .row { margin-bottom: 6px; }
+  .fulltext textarea { display: block; width: 100%; box-sizing: border-box; min-height: 92px;
+    max-height: 320px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px;
+    background: var(--panel); color: var(--text); font: inherit; font-size: 13px;
+    line-height: 1.75; resize: vertical; }
 
   /* 工程侧栏 */
   .cats { display: flex; gap: 5px; flex-wrap: wrap; padding: 8px 10px 4px; }
@@ -831,6 +851,8 @@ let state = { list: [], cats: [], cat: '', sid: null, sb: null, tasks: [], cfg: 
               // 已应用的镜头点了「重新选择」的：把操作按钮放出来（只在本次打开页面有效）
               reopen: new Set(),
               shotPlan: null, planBusy: false, hasLLM: false,
+              // 「查看全文」展开状态：轮询重绘别把它收回去
+              showFullText: false,
               expBusy: false, expJob: null, expResult: null, expMsg: '' };
 
 async function api(path, opts = {}) {
@@ -1338,9 +1360,18 @@ function fullCovers(t, i) {
 }
 
 function taskOf(i) {
-  const cand = state.tasks.filter(t =>
-    (t.kind === 'tts_segment' && (t.segment_index || 0) === i)
-    || (t.kind === 'tts_full' && fullCovers(t, i)));
+  // 单段配音任务优先认「段的稳定编号」：合并/拆分后段号会整体挪位，
+  // 只按段号找会把别人那条任务挂到这一段头上。
+  const seg = (state.sb?.doc?.audio?.segments || [])[i] || {};
+  const uids = new Set([seg.uid, ...((seg.uids) || [])].filter(Boolean));
+  const cand = state.tasks.filter(t => {
+    if (t.kind === 'tts_segment') {
+      const p = t.payload || {};
+      if (p.seg_uid) return uids.has(p.seg_uid);
+      return (t.segment_index || 0) === i;
+    }
+    return t.kind === 'tts_full' && fullCovers(t, i);
+  });
   if (!cand.length) return null;
   // 后发起的才是当前这版：单段重配会盖过之前的整篇，整篇重跑又会盖回来
   return cand.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).pop();
@@ -3096,6 +3127,96 @@ function renderSegAi(doc, s, i) {
   </div></td></tr>`;
 }
 
+// ---------------- 配音候选架 ----------------
+// 和 AI 画面同一套交互：一段可以有好多条配音，当前采用一条，其余的躺在架上。
+// 弃用的、被重配换下来的都进架——文件不删，随时能切回来。
+const TAKE_KIND = { full: '整篇切分', tts: '单独生成', merged: '合并拼接' };
+
+function segVoiceTasksOf(doc, i, seg) {
+  const uids = new Set([seg?.uid, ...((seg?.uids) || [])].filter(Boolean));
+  return state.tasks.filter(t => {
+    if (t.kind !== 'tts_segment') return false;
+    const p = t.payload || {};
+    if (p.seg_uid) return uids.has(p.seg_uid);      // 新任务：认稳定编号
+    return (t.segment_index || 0) === i;           // 老任务只有段号
+  }).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+
+function renderSegTakes(doc, s, i) {
+  const takes = s.takes || [];
+  const tks = segVoiceTasksOf(doc, i, s);
+  const openN = tks.filter(t => ['pending', 'submitted', 'running'].includes(t.status)).length;
+  if (!takes.length && !tks.length) return '';
+
+  // 文案指纹由后端算好一起下发（seg.text_sig），前端不和它各算一套
+  const sig = s.text_sig || '';
+  // 试听 / 下载 / 弃用都是「针对某一条音频」的，挂在每一条上，不挂在整段上：
+  // 一段可以有好几条候选，放在段行上就分不清点的是哪一条。
+  const curRow = s.file ? (() => {
+    const kind = s.audio_src || (s.src_span ? 'full' : 'tts');
+    return `<div class="ait cur">
+      <span class="badge ok">正在用</span>
+      <span class="wf">${TAKE_KIND[kind] || kind}</span>
+      <span class="tx">${fmt(s.duration)}${s.src_span ? ` · ${s.src_span[0].toFixed(2)}~${s.src_span[1].toFixed(2)}s` : ''}</span>
+      <span class="tm"></span>
+      <span class="acts">
+        <button class="btn small" data-listen="${i}">试听</button>
+        <button class="btn small" data-dlseg="${i}"
+          title="把这条配音存到下载文件夹（原文件，不转码）">下载</button>
+        <button class="btn small" data-discard="${i}"
+          title="这条先不用：退回候选架，这一段变回待配音（随时能点回来）">弃用</button>
+      </span>
+    </div>`;
+  })() : '';
+
+  const rows = takes.map((t, k) => {
+    const stale = t.sig && t.sig !== sig;
+    const kind = TAKE_KIND[t.kind] || t.kind || '';
+    const when = t.at ? new Date(t.at).toLocaleString('zh-CN', { hour12: false }) : '';
+    return `<div class="ait${stale ? ' err' : ''}">
+      <span class="badge ${stale ? 'warn' : ''}">${stale ? '文案已改' : '可用'}</span>
+      <span class="wf">${kind}</span>
+      <span class="tx">${fmt(t.duration)}${t.span ? ` · ${t.span[0].toFixed(2)}~${t.span[1].toFixed(2)}s` : ''}
+        ${stale ? '<span class="faint">（录的是改之前的文案，只用参考）</span>' : ''}</span>
+      <span class="tm">${esc(when)}</span>
+      <span class="acts">
+        <button class="btn small" data-vlisten="${i}:${k}">试听</button>
+        <button class="btn small" data-dlseg="${i}:${k}"
+          title="把这条候选存到下载文件夹">下载</button>
+        <button class="btn small primary" data-vuse="${i}:${k}"
+          title="把这一条设成这一段的声音；现在这条自动退回架上">采用</button>
+        <button class="lnk" data-vdrop="${i}:${k}" title="删除这条候选，文件一起删">删除</button>
+      </span>
+    </div>`;
+  }).join('');
+
+  const running = tks.map(t => {
+    const open = ['pending', 'submitted', 'running'].includes(t.status);
+    const [txt, bcls] = TASK_CN[t.status] || [t.status, ''];
+    const pct = Math.max(0, Math.min(100, Math.round(Number(t.progress) || 0)));
+    return `<div class="ait${open ? ' run' : (t.status === 'failed' ? ' err' : '')}">
+      <span class="badge ${bcls}">${esc(txt)}</span>
+      <span class="wf">第 ${i + 1} 段</span>
+      <span class="tx">${open ? (AI_PHASE[t.phase] || '生成中') + (pct ? ' · ' + pct + '%' : '')
+        : t.status === 'succeeded' ? '已合成' : (t.error || '')}</span>
+      <span class="tm">${esc(spanHuman(t))}</span>
+      <span class="acts">${open
+        ? `<button class="btn small danger" data-cancel="${esc(t.id)}">取消</button>`
+        : ''}</span>
+      ${open ? `<div class="bar"><i style="width:${Math.max(3, pct)}%"></i></div>` : ''}
+    </div>`;
+  }).join('');
+
+  return `<tr class="airow"><td></td><td colspan="4"><div class="aibox takes">
+    <div class="hd"><b>配音候选</b>
+      <span>${takes.length ? `架上 ${takes.length} 条` : '架上还没有备选'}${openN ? ` · ${openN} 个在生成` : ''}</span>
+      <button class="btn small" data-revoice="${i}">再配一条</button>
+    </div>
+    <div class="ait-list">${curRow}${rows}${running ||
+      (s.file ? '' : '<div class="faint-line">这一段还没有配音 · 点「再配一条」或上面的「继续配音」</div>')}</div>
+  </div></td></tr>`;
+}
+
 // ---------------- 音频下载 / 试听 ----------------
 // 下载统一走 attachment 接口（后端发 Content-Disposition: attachment）。
 //
@@ -3137,13 +3258,20 @@ async function saveFromApi(url, fallback, btn) {
 }
 
 /** 单独下载某一段配音。fmt=m4a 时拿「导出音频」里转好的那份。 */
-function downloadSegAudio(i, btn, fmt) {
+function downloadSegAudio(i, btn, fmt, take) {
   const seg = (state.sb?.doc?.audio?.segments || [])[i];
   if (!seg) return undefined;
-  const ext = fmt === 'm4a' ? '.m4a' : ((seg.file || '').match(/\.[a-z0-9]+$/i) || ['.flac'])[0];
+  const takeFile = (take >= 0 && (seg.takes || [])[take]?.file) || '';
+  const ext = fmt === 'm4a' ? '.m4a'
+    : ((takeFile || seg.file || '').match(/\.[a-z0-9]+$/i) || ['.flac'])[0];
+  const qs = [];
+  if (fmt) qs.push(`fmt=${encodeURIComponent(fmt)}`);
+  if (take >= 0) qs.push(`take=${take}`);
   const url = `/api/projects/${encodeURIComponent(state.sid)}/audio/${i + 1}/download`
-    + (fmt ? `?fmt=${encodeURIComponent(fmt)}` : '');
-  return saveFromApi(url, `seg${String(i + 1).padStart(2, '0')}${ext}`, btn);
+    + (qs.length ? `?${qs.join('&')}` : '');
+  const name = take >= 0 ? `seg${String(i + 1).padStart(2, '0')}_候选${take + 1}${ext}`
+                         : `seg${String(i + 1).padStart(2, '0')}${ext}`;
+  return saveFromApi(url, name, btn);
 }
 
 /** 整篇配音（还没按段切开的那条），交给剪辑或直接当配音轨用。 */
@@ -3186,6 +3314,13 @@ if (ldCloseBtn) ldCloseBtn.onclick = () => {
   au.pause();
   $('#listenDock').hidden = true;
 };
+
+// 整篇文案：各段按顺序拼起来，段与段之间换一行（复制出去拿去做稿、查重、
+// 喂给别的工具都直接能用）。只取当前工程里还在的段，拆分/合并/改字后自然跟着变。
+function fullScriptText() {
+  const segs = (state.sb?.doc?.audio?.segments) || [];
+  return segs.map(s => String(s.text || '').trim()).filter(Boolean).join('\n');
+}
 
 function renderMain() {
   const sb = state.sb;
@@ -3260,8 +3395,10 @@ function renderMain() {
     // 状态以「这一段到底有没有音频」为准：
     // 整篇切完的段要显示已配音，不能因为任务挂在整篇上就全变「待生成」；
     // 反过来任务显示成功但没切出文件，也不能报「已完成」。
+    const takesN = (s.takes || []).length;
     const badge = active ? statusBadge(t, full)
       : ok ? `<span class="badge ok"${full ? ' title="整篇音频已切到这一段"' : ''}>${full ? '整篇切分' : '已配音'}</span>`
+      : takesN ? `<span class="badge warn" title="这一段现在没有采用的声音；候选架上有 ${takesN} 条，点下面「采用」就能拿回来">待配音 · 候选 ${takesN}</span>`
       : t && t.status === 'succeeded'
         ? `<span class="badge warn" title="${full ? '整篇生成成功了，但这一段没切出音频，点「切点」重切一下' : '任务成功但没有音频文件，重配一次试试'}">${full ? '整篇 · 未切到' : '无音频'}</span>`
         : statusBadge(t, full);
@@ -3282,12 +3419,9 @@ function renderMain() {
         ${ok ? `<div class="sub">${fmt(s.start)} ~ ${fmt(s.end)}</div>` : ''}</td>
       <td>${badge}${full && fullFirst[t.id] !== i ? '' : progressBar(t)}${who ? `<div class="sub">${esc(who.replace(/^ · /, ''))}</div>` : ''}</td>
       <td class="act">
-        ${s.file ? `<button class="btn small" data-listen="${i}">试听</button>` : ''}
-        ${s.file ? `<button class="btn small" data-dlseg="${i}"
-            title="把这一段的配音存到下载文件夹（原文件，不转码）">下载</button>` : ''}
         <button class="btn small" data-setparam="${i}" title="只对这一段生效的参数">参数${custom ? ' •' : ''}</button>
-        ${canCut ? `<button class="btn small" data-cutseg="${i}" title="只调这一段前后的切点">切点</button>` : ''}
-        <button class="btn small" data-revoice="${i}" title="用当前设置只重跑这一段">重配</button>
+        ${canCut && s.file && !s.own_audio ? `<button class="btn small" data-cutseg="${i}" title="只调这一段前后的切点">切点</button>` : ''}
+        <button class="btn small" data-revoice="${i}" title="用当前设置再配一条（旧的不删，进候选架）">重配</button>
         <button class="btn small" data-splitseg="${i}" title="把这一段拆成两段（文字没改就沿用它原来的声音）">拆分</button>
         ${i > 0 ? `<button class="btn small" data-mergeprev="${i}" title="和上一段并成一段，配音直接接上（切不出来才要重配）">并↑</button>` : ''}
         ${active && !full ? `<button class="btn small danger" data-cancel="${esc(t.id)}">取消</button>` : ''}
@@ -3295,6 +3429,7 @@ function renderMain() {
     </tr>
     ${t?.status === 'failed' && (!full || fullFirst[t.id] === i)
       ? `<tr><td></td><td colspan="4"><button class="btn small" data-retry="${esc(t.id)}">${full ? '重试整篇' : '重试这段'}</button></td></tr>` : ''}
+    ${renderSegTakes(doc, s, i)}
     ${renderSegAi(doc, s, i)}`;
   }).join('');
 
@@ -3353,9 +3488,26 @@ function renderMain() {
         <span style="font-size:12px;font-weight:500;">${voN} 段口播${nonvoN ? ` · ${nonvoN} 段不配音` : ''}</span>
         <span class="faint" style="font-size:11px;">${voSegs.reduce((a, s) => a + countChars(s.text || ''), 0)} 字${
           doneN ? '' : ` · 预计 ${fmt(total)}`}</span>
-        <button class="btn small" id="resplitTextBtn" style="margin-left:auto;"
-          title="回拆段台：改文字、在任意位置断段、把两段并起来">拆段 / 改文案</button>
+        <span style="margin-left:auto;display:flex;gap:6px;">
+          <button class="btn small" id="toggleFullTextBtn"
+            title="把整篇文案摊开看，不用一段一段翻">${state.showFullText ? '收起全文' : '查看全文'}</button>
+          <button class="btn small" data-copyfull="1"
+            title="把整篇文案拼起来复制到剪贴板（按段换行）">复制全文</button>
+          <button class="btn small" id="resplitTextBtn"
+            title="回拆段台：改文字、在任意位置断段、把两段并起来">拆段 / 改文案</button>
+        </span>
       </div>
+      ${state.showFullText ? (() => {
+        const txt = fullScriptText();
+        const n = segs.filter(s => String(s.text || '').trim()).length;
+        return `<div class="fulltext">
+          <div class="row">
+            <span class="faint" style="font-size:11px;">全文 · ${n} 段 · ${countChars(txt)} 字</span>
+            <button class="btn small" data-copyfull="1" style="margin-left:auto;">复制全文</button>
+          </div>
+          <textarea id="fullTextBox" readonly spellcheck="false">${esc(txt)}</textarea>
+        </div>`;
+      })() : ''}
       ${fullRun ? `<div class="row" style="padding:10px 12px 4px;">
         <span style="font-size:12px;font-weight:500;">整篇配音</span>
         <span class="faint" style="font-size:11px;">${(() => {
@@ -3678,11 +3830,6 @@ async function openCutPanel(focusSegIdx) {
 
   const items = d.items || [];
   if (!items.length) return toastMsg('这个工程还没有能调的配音段');
-  if (d.claimed) {
-    toastMsg(`有 ${d.claimed} 段原来没有声音（合并/拆分时弄丢的），已按字数从整篇音频里切回来，`
-      + '位置可能差一点，在下面挪一下就是准的');
-    refresh();
-  }
   const total = Math.max(0.2, d.duration || 1);
   const gaps = d.gaps || [];
 
@@ -3747,14 +3894,14 @@ async function openCutPanel(focusSegIdx) {
           波形默认把<b>前后两段一起框进来</b>，入点可以直接拖到上一段去；想再往前看就点右侧「−」缩小视野。
           把 <b>入</b> / <b>出</b> 拖到浅绿停顿里最干净，段外压灰的部分会被切掉。
           点「应用这一段」只重切这一段，别的段一个字节都不动。
+          <b>单独重配/单独生成</b>的段不在这张表里——它的声音不在整篇音频中，按整篇切会把它盖回去。
         </div>
         <div class="cutrows" id="cutRows"></div>
         <div class="row" style="margin-top:14px;justify-content:flex-end;">
           <span class="faint" style="font-size:11px;margin-right:auto;" id="cutTip">
-            改完一段就点「应用这一段」；每段都调好了，再点最右「按这些入出点重切全部」</span>
+            改完一段就点「应用这一段」；它只切这一段，别的段一个字节都不动</span>
           <button class="btn" id="cutReset">恢复自动估算</button>
-          <button class="btn" id="cutCancel">取消</button>
-          <button class="btn primary" id="cutSave">按这些入出点重切全部</button>
+          <button class="btn" id="cutCancel">关闭</button>
         </div>
       </div>
     </div>`;
@@ -3819,7 +3966,8 @@ async function openCutPanel(focusSegIdx) {
       ${isBad(i) ? '<span class="warn2">切点存疑</span>' : ''}
       <span class="tm"></span>
       <span class="dur"></span>
-      <button class="btn small" data-listen-cut="${i}">听切口</button>
+      <button class="btn small" data-listen-cut="${i}"
+        title="严格按这俩入点、出点播这一段，前后不多不少">听本段</button>
       <button class="btn small" data-apply-cut="${i}"
         title="只按这俩入出点重切这一段，别的段一个都不动">应用</button>
     </div>`).join('');
@@ -3980,22 +4128,58 @@ async function openCutPanel(focusSegIdx) {
     await loadWave(fi);
   }
 
+  // 播 [a, z] 这一截。
+  // 以前是「设 currentTime → play → setTimeout(pause)」：定时器从点下去那一刻
+  // 起算，seek 要等解码、主线程一忙就开始得晚停得早，听出来就是「不像入出点」。
+  // 现在等 seeked 落到 a 再开播，停止交给音频自己的时钟（RAF 盯 currentTime），
+  // 误差一帧（约 16ms），耳朵听不出来。
+  let stopAt = 0;
   function playRange(a, z) {
     clearTimeout(playTimer);
-    cur = Math.max(0, a);
-    audio.currentTime = cur;
-    const pl = $('#cutPlay');
-    if (pl) pl.style.left = clampPct(P(cur)) + '%';
-    audio.play().catch(() => {});
-    playTimer = setTimeout(() => audio.pause(), Math.max(300, (z - a) * 1000));
+    cancelAnimationFrame(rafId);
+    stopAt = Math.max(0, z);
+    const start = Math.max(0, a);
+    const go = () => {
+      cur = start;
+      audio.play().catch(() => {});
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    };
+    const target = Math.min(start, Math.max(0, (audio.duration || total) - 0.02));
+    if (audio.readyState < 1) {
+      audio.addEventListener('loadedmetadata', () => {
+        audio.currentTime = target;
+        go();
+      }, { once: true });
+      return;
+    }
+    if (Math.abs(audio.currentTime - target) < 0.03) { go(); return; }
+    const onSeek = () => { audio.removeEventListener('seeked', onSeek); go(); };
+    audio.addEventListener('seeked', onSeek);
+    audio.currentTime = target;
   }
 
   function tick() {
-    if (audio.paused) return;
+    if (audio.paused) { rafId = 0; return; }
     cur = audio.currentTime;
     const pl = $('#cutPlay');
     if (pl) pl.style.left = clampPct(P(cur)) + '%';
+    // 到出点就停：靠音频自己的时间轴判断，不靠点下去那一刻算的定时器
+    if (stopAt && cur >= stopAt) {
+      audio.pause();
+      stopAt = 0;
+      rafId = 0;
+      onRangeEnd();
+      return;
+    }
     rafId = requestAnimationFrame(tick);
+  }
+
+  // 播完一截把播放头停在出点上，别让它飘到下一段去
+  function onRangeEnd() {
+    const pl = $('#cutPlay');
+    if (pl) pl.style.left = clampPct(P(cur)) + '%';
+    paint();
   }
 
   function bindHandle(h, which) {
@@ -4065,7 +4249,9 @@ async function openCutPanel(focusSegIdx) {
     if (lb) {
       e.stopPropagation();
       const i = +lb.dataset.listenCut;
-      playRange(spans[i][0] - 0.35, spans[i][1] + 0.35);
+      // 严格 [入点, 出点]：以前这里前后各加了 0.35 秒，短段（0.5 秒那种）
+      // 等于把邻居也听进来了，听着就是「对不上」。要听接口就把入点往左挪一点。
+      playRange(spans[i][0], spans[i][1]);
       return;
     }
     const ap = e.target.closest('[data-apply-cut]');
@@ -4090,10 +4276,16 @@ async function openCutPanel(focusSegIdx) {
   audio.addEventListener('ended', () => { $('#cutPlayBtn').textContent = '▶'; });
 
   $('#cutPlayBtn').onclick = () => {
-    if (audio.paused) { clearTimeout(playTimer); audio.play().catch(() => {}); }
-    else audio.pause();
+    if (audio.paused) {
+      clearTimeout(playTimer);
+      stopAt = 0;                       // 手动播放 = 一直播到文件尾，不按入出点截断
+      audio.play().catch(() => {});
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    } else audio.pause();
   };
-  $('#cutListen').onclick = () => playRange(spans[fi][0] - 0.35, spans[fi][1] + 0.35);
+  // 「听本段」严格按入点/出点播，前后不多给；想多听一点就把入点往左拖、出点往右拖
+  $('#cutListen').onclick = () => playRange(spans[fi][0], spans[fi][1]);
   $('#cutPrev').onclick = () => focus(fi - 1);
   $('#cutNext').onclick = () => focus(fi + 1);
   $('#cutApply').onclick = e => applySpan(fi, e.currentTarget);
@@ -4168,25 +4360,6 @@ async function openCutPanel(focusSegIdx) {
       await refresh();
       toastMsg('已按字数重新估算切点');
     } catch (e) { toastMsg(e.message, true); }
-  };
-  $('#cutSave').onclick = async () => {
-    // 全部一起切：段数和文案都定下来了，一次切完最省事
-    const todo = spans.map((sp, i) => ({ index: items[i].idx, from: sp[0], to: sp[1] }));
-    if (!todo.length) { close(); return; }
-    const btn = $('#cutSave');
-    btn.disabled = true;
-    btn.textContent = `重切 ${todo.length} 段中…`;
-    try {
-      const r = await api(`/api/storyboards/${state.sid}/cuts`,
-        { method: 'POST', body: JSON.stringify({ spans: todo }) });
-      close();
-      await refresh();
-      toastMsg(`按你定的入出点重切了 ${r.count} 段`);
-    } catch (e) {
-      btn.disabled = false;
-      btn.textContent = '按这些入出点重切全部';
-      toastMsg(e.message, true);
-    }
   };
 
   focus(fi);
@@ -4299,18 +4472,78 @@ function bindMain() {
 
     // 单独下载这一段的配音
     const dlSeg = e.target.closest('[data-dlseg]');
-    if (dlSeg) { downloadSegAudio(Number(dlSeg.dataset.dlseg), dlSeg); return; }
+    if (dlSeg) {
+      // "3" = 当前采用那条，"3:1" = 第 3 段候选架上的第 2 条
+      const [di, dk] = String(dlSeg.dataset.dlseg).split(':').map(Number);
+      downloadSegAudio(di, dlSeg, undefined, Number.isFinite(dk) ? dk : undefined);
+      return;
+    }
 
     // 只调这一段的前后切点
     const cs = e.target.closest('[data-cutseg]');
     if (cs) { openCutPanel(Number(cs.dataset.cutseg)); return; }
+
+    // 候选架里的一条：试听 / 采用 / 删除
+    const vl = e.target.closest('[data-vlisten]');
+    if (vl) {
+      const [i, k] = vl.dataset.vlisten.split(':').map(Number);
+      const t = ((state.sb?.doc?.audio?.segments || [])[i]?.takes || [])[k];
+      if (!t?.file) return;
+      playSegAudio({ file: t.file, duration: t.duration }, i);
+      return;
+    }
+
+    const vu = e.target.closest('[data-vuse]');
+    if (vu) {
+      const [i, k] = vu.dataset.vuse.split(':').map(Number);
+      const t = ((state.sb?.doc?.audio?.segments || [])[i]?.takes || [])[k];
+      const stale = t && t.sig && t.sig !== (state.sb?.doc?.audio?.segments || [])[i].text_sig;
+      if (stale && !confirm(`这条配音录的是改之前的文案，可能和现在的词对不上。\n仍然采用？`)) return;
+      vu.disabled = true;
+      try {
+        const r = await api(`/api/storyboards/${state.sid}/audio/use`,
+          { method: 'POST', body: JSON.stringify({ index: i, take: k, force: !!stale }) });
+        await refresh();
+        toastMsg(`第 ${i + 1} 段改用候选音频 · ${Number(r.duration).toFixed(2)} 秒（换下来的还在架上）`);
+      } catch (err) { vu.disabled = false; toastMsg(err.message, true); }
+      return;
+    }
+
+    const vd = e.target.closest('[data-vdrop]');
+    if (vd) {
+      const [i, k] = vd.dataset.vdrop.split(':').map(Number);
+      if (!confirm(`删掉第 ${i + 1} 段的这条候选音频？文件会一起删，不可恢复。`)) return;
+      vd.disabled = true;
+      try {
+        await api(`/api/storyboards/${state.sid}/audio/take-drop`,
+          { method: 'POST', body: JSON.stringify({ index: i, take: k }) });
+        await refresh();
+        toastMsg('已删掉这条候选');
+      } catch (err) { vd.disabled = false; toastMsg(err.message, true); }
+      return;
+    }
+
+    // 弃用：这段声音先不用了，退回候选架，这一段变回待配音
+    const dsc = e.target.closest('[data-discard]');
+    if (dsc) {
+      const i = Number(dsc.dataset.discard);
+      // 弃用是可逆的（文件进候选架、随时能点回来），不再弹确认框——弹了反而多一下手
+      dsc.disabled = true;
+      try {
+        await api(`/api/storyboards/${state.sid}/audio/discard`,
+          { method: 'POST', body: JSON.stringify({ index: i }) });
+        await refresh();
+        toastMsg(`第 ${i + 1} 段已弃用，进候选架了 · 可以「重配」或直接采用旧的那条`);
+      } catch (err) { dsc.disabled = false; toastMsg(err.message, true); }
+      return;
+    }
 
     const rev = e.target.closest('[data-revoice]');
     if (rev) {
       const i = Number(rev.dataset.revoice);
       const seg = (state.sb?.doc?.audio?.segments || [])[i] || {};
       const tmp = String(seg.tts?.text || '').trim();
-      if (!confirm(`用当前设置重跑第 ${i + 1} 段？${tmp ? `\n\n会用临时文本：${tmp}` : ''}\n原来的音频会被替换，别的段不动。`)) return;
+      if (!confirm(`用当前设置再配一条第 ${i + 1} 段？${tmp ? `\n\n会用临时文本：${tmp}` : ''}\n现在这条会自动进候选架，配好了不满意还能切回来。`)) return;
       submitVoice({ segments: [i], force: true, mode: 'seg' });
       return;
     }
@@ -4543,6 +4776,14 @@ function bindMain() {
     const t = (state.sb.doc.meta || {}).title || state.sid;
     askDeleteProject(state.sid, t);
   };
+
+  if ($('#toggleFullTextBtn')) $('#toggleFullTextBtn').onclick = () => {
+    state.showFullText = !state.showFullText;
+    renderMain();
+  };
+  document.querySelectorAll('[data-copyfull]').forEach(b => {
+    b.onclick = () => copyText(fullScriptText(), b);
+  });
 
   $('#verBtn').onclick = openVersions;
 
